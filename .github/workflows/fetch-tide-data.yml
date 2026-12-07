@@ -1,0 +1,43 @@
+name: Fetch open tide data
+
+# Télécharge les données ouvertes servant à générer les constantes de marée embarquées :
+# - TICON-3 (constantes harmoniques, CC BY 4.0, Hart-Davis et al. 2022, PANGAEA)
+# - RAM du SHOM (niveaux caractéristiques, Licence Ouverte 2.0, data.gouv.fr)
+# Le résultat brut est poussé sur la branche « tide-data » pour relecture.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger
+        run: |
+          set -eux
+          mkdir -p raw/ram
+          curl -fsSL -o ticon.zip https://download.pangaea.de/dataset/951610/files/TICON_3.zip
+          unzip -o ticon.zip -d ticon
+          ls -la ticon
+          f=$(find ticon -iname '*.txt' | head -1)
+          head -5 "$f" > raw/ticon3_head.txt
+          # Façade Atlantique / Manche / mer du Nord françaises (longitudes 0–360).
+          awk '{ lat=$1+0; lon=$2+0; if (lat>=43 && lat<=51.5 && (lon>=354 || lon<=3)) print }' "$f" > raw/ticon3_france.txt
+          wc -l raw/ticon3_france.txt
+          for id in 039cda2a-41c7-42b5-8328-6bdcf3993d3e 32e7260c-7063-4984-a64c-48c0b9110099 1bada4d3-6435-4419-92ca-df8841b7ef5a c77aab34-906e-4e57-b788-020f6d46a02f; do
+            curl -fsSL -D raw/ram/$id.headers -o raw/ram/$id.bin "https://www.data.gouv.fr/api/1/datasets/r/$id" || echo "échec $id"
+          done
+          file raw/ram/* || true
+          ls -la raw/ram
+      - name: Publier sur la branche tide-data
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan tide-data
+          git rm -rfq --cached .
+          git add raw
+          git commit -qm "Données brutes TICON-3 (France) et RAM SHOM"
+          git push -f origin tide-data
