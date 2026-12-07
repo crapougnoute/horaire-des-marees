@@ -63,5 +63,5 @@ jobs:
           cp app/build/outputs/apk/release/*.apk tidal-watch.apk
           gh release delete latest --cleanup-tag -y || true
           gh release create latest tidal-watch.apk --target "$GITHUB_SHA" \
-            --title "Tidal Watch (dernière version)" \
+            --title "Marées (dernière version)" \
             --notes "APK release optimisé, construit automatiquement depuis main ($GITHUB_SHA). Aucune clé API : marées calculées sur la montre."

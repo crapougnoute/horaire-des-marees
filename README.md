@@ -1,4 +1,6 @@
-# Tidal Watch
+# Marées
+
+*(anciennement Tidal Watch)*
 
 Application de prévision des marées pour montres **Wear OS** (Kotlin, Jetpack Compose for Wear OS, Material 3).
 **100 % autonome : aucune clé API, aucun compte, aucun accès Internet.** Les marées sont calculées sur la montre à partir de constantes harmoniques publiées sous licence libre.
@@ -110,9 +112,9 @@ keyPassword=...
    adb connect IP:PORT
    adb install -r tidal-watch.apk
    ```
-4. Lancez **Tidal Watch** depuis la liste des applications. Pour les complications : appui long sur le cadran → *Personnaliser* → choisissez un emplacement → *Tidal Watch*.
+4. Lancez **Marées** depuis la liste des applications. Pour les complications : appui long sur le cadran → *Personnaliser* → choisissez un emplacement → *Marées*.
 
-Alertes exactes à la minute : *Paramètres de la montre → Applications → Tidal Watch → Alarmes et rappels* (sinon l'alerte peut arriver quelques minutes plus tard en veille profonde).
+Alertes exactes à la minute : *Paramètres de la montre → Applications → Marées → Alarmes et rappels* (sinon l'alerte peut arriver quelques minutes plus tard en veille profonde).
 
 ## Architecture
 

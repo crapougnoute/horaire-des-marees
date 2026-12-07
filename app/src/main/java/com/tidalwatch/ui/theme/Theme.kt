@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 
-/** Palette de la charte Tidal Watch. */
+/** Palette de la charte Marées. */
 object Brand {
     val Night = Color(0xFF071827)
     val Ocean = Color(0xFF0B2940)

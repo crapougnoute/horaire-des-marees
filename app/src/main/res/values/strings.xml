@@ -2,7 +2,7 @@
 <!-- Langue par défaut : français. Pour ajouter l'anglais / l'espagnol / l'allemand,
      créer values-en/, values-es/, values-de/ avec un strings.xml traduit (mêmes clés). -->
 <resources>
-    <string name="app_name">Tidal Watch</string>
+    <string name="app_name">Marées</string>
 
     <!-- Tableau de bord -->
     <string name="loading">Chargement…</string>

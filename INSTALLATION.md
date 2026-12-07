@@ -1,4 +1,4 @@
-# Installer Tidal Watch sur sa montre — guide pas à pas
+# Installer Marées sur sa montre — guide pas à pas
 
 Ce guide est fait pour quelqu'un qui n'a jamais fait ça. Comptez **15 minutes** la première fois.
 Vous n'avez rien à programmer : vous allez seulement copier-coller 3 commandes.
@@ -18,7 +18,7 @@ Vous n'avez rien à programmer : vous allez seulement copier-coller 3 commandes.
 2. Téléchargez **l'outil d'installation de Google** (gratuit, officiel) :
    👉 https://dl.google.com/android/repository/platform-tools-latest-windows.zip
 3. Ouvrez le fichier téléchargé (`platform-tools-latest-windows.zip`), puis faites glisser le dossier **`platform-tools`** qu'il contient dans votre dossier **`montre`**.
-4. Téléchargez **l'application Tidal Watch** :
+4. Téléchargez **l'application Marées** :
    👉 https://github.com/crapougnoute/tidal-watch/releases/tag/latest
    Cliquez sur **`tidal-watch.apk`** dans la partie « Assets ».
 5. Déplacez **`tidal-watch.apk`** à l'intérieur du dossier **`montre\platform-tools`**.
@@ -91,12 +91,12 @@ Tapez ensuite :
 
 ---
 
-## Étape 6 — Utiliser Tidal Watch
+## Étape 6 — Utiliser Marées
 
-- Appuyez sur le bouton de la montre pour voir la liste des applications et ouvrez **Tidal Watch**.
+- Appuyez sur le bouton de la montre pour voir la liste des applications et ouvrez **Marées**.
 - Choisissez votre port : touchez le nom du port en haut de l'écran.
-- **Mettre la marée sur le cadran** : appui long sur le cadran → **Personnaliser** → touchez un emplacement → **Tidal Watch** → choisissez « hauteur », « prochaine pleine mer », « prochaine basse mer » ou « coefficient ».
-- **Alertes exactes à la minute** (facultatif) : Paramètres de la montre → Applications → Tidal Watch → autorisez « Alarmes et rappels ».
+- **Mettre la marée sur le cadran** : appui long sur le cadran → **Personnaliser** → touchez un emplacement → **Marées** → choisissez « hauteur », « prochaine pleine mer », « prochaine basse mer » ou « coefficient ».
+- **Alertes exactes à la minute** (facultatif) : Paramètres de la montre → Applications → Marées → autorisez « Alarmes et rappels ».
 
 **Conseil batterie :** une fois l'installation terminée, vous pouvez désactiver « Débogage ADB » dans les Options pour les développeurs. L'application reste installée.
 
