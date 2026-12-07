@@ -79,6 +79,17 @@ object MoonCalculator {
         return norm(lon)
     }
 
+    /** Latitude écliptique de la Lune (termes principaux, Meeus ch. 47), en degrés. */
+    fun moonLatitude(t: Instant): Double {
+        val T = julianCenturies(t)
+        val d = 297.8501921 + 445267.1114034 * T
+        val mp = 134.9633964 + 477198.8675055 * T
+        val f = 93.2720950 + 483202.0175233 * T
+        return 5.128122 * s(f) + 0.280602 * s(mp + f) + 0.277693 * s(mp - f) + 0.173237 * s(2 * d - f) +
+            0.055413 * s(2 * d - mp + f) + 0.046271 * s(2 * d - mp - f) + 0.032573 * s(2 * d + f) +
+            0.017198 * s(2 * mp + f) + 0.009266 * s(2 * d + mp - f) + 0.008822 * s(2 * mp - f)
+    }
+
     fun elongation(t: Instant): Double = norm(moonLongitude(t) - sunLongitude(t))
 
     /** Prochain instant (après [from]) où l'élongation vaut [targetDeg]. */
