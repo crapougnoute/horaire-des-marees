@@ -43,9 +43,13 @@ fun TidalCard(
 fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, highlight: Boolean = false) {
     val c = LocalTidalColors.current
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = TidalType.caption, color = c.textMuted, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Le libellé garde sa largeur ; une valeur longue (nom de station) passe sur 2 lignes.
+        Text(label, style = TidalType.caption, color = c.textMuted, maxLines = 1)
         Spacer(Modifier.width(6.dp))
-        Text(value, style = TidalType.value, color = if (highlight) c.accentBright else c.text, textAlign = TextAlign.End, maxLines = 1)
+        Text(
+            value, style = TidalType.value, color = if (highlight) c.accentBright else c.text, textAlign = TextAlign.End,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
     }
 }
 

@@ -335,8 +335,9 @@ private fun MoonSunCard(state: TideUiState) {
 private fun InfoLine(label: String, value: String) {
     val c = LocalTidalColors.current
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, color = c.textMuted, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        Text(value, color = c.text, fontSize = 15.sp)
+        Text(label, color = c.textMuted, fontSize = 15.sp)
+        Spacer(Modifier.width(12.dp))
+        Text(value, color = c.text, fontSize = 15.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
 }
 
