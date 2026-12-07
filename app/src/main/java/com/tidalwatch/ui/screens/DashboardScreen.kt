@@ -233,6 +233,7 @@ private fun Below(state: TideUiState, onNavigate: (String) -> Unit) {
         MenuButton(R.string.menu_chart, R.drawable.ic_chart) { onNavigate(Routes.CHART) }
         MenuButton(R.string.menu_upcoming, R.drawable.ic_list) { onNavigate(Routes.UPCOMING) }
         MenuButton(R.string.menu_moon, R.drawable.ic_moon) { onNavigate(Routes.MOON) }
+        MenuButton(R.string.menu_photo, R.drawable.ic_camera) { onNavigate(Routes.PHOTO) }
         MenuButton(R.string.menu_ports, R.drawable.ic_pin) { onNavigate(Routes.PORTS) }
         MenuButton(R.string.menu_settings, R.drawable.ic_settings) { onNavigate(Routes.SETTINGS) }
     }

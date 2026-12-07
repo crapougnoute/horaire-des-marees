@@ -25,10 +25,12 @@ import com.tidalwatch.core.repository.TideRepository
 import com.tidalwatch.core.tide.TideCalculator
 import com.tidalwatch.data.prefs.UserSettings
 import com.tidalwatch.ui.phone.PhoneHome
+import com.tidalwatch.ui.phone.PhonePage
 import com.tidalwatch.ui.phone.PhoneTheme
 import com.tidalwatch.ui.screens.ChartScreen
 import com.tidalwatch.ui.screens.DashboardScreen
 import com.tidalwatch.ui.screens.MoonScreen
+import com.tidalwatch.ui.screens.PhotoScreen
 import com.tidalwatch.ui.screens.PortsScreen
 import com.tidalwatch.ui.screens.SettingsScreen
 import com.tidalwatch.ui.screens.UpcomingScreen
@@ -101,6 +103,7 @@ class ScreenshotTest {
     @Test fun chart() { val s = state(); shot("2_courbe") { ChartScreen(s) } }
     @Test fun upcoming() { val s = state(); shot("3_prochaines_marees") { UpcomingScreen(s) } }
     @Test fun moon() { val s = state(); shot("4_lune_soleil") { MoonScreen(s) } }
+    @Test fun photo() { val s = state(); shot("8_photo") { PhotoScreen(s) } }
 
     @Test fun ports() {
         val vm = PortsViewModel(RuntimeEnvironment.getApplication())
@@ -123,13 +126,13 @@ private object FixedTime : TimeSource {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "fr-rFR-w411dp-h891dp-normal-long-notround-port-xxhdpi", application = ScreenshotApp::class)
 class PhoneScreenshotTest {
-    private fun shot(name: String, dark: Boolean) {
+    private fun shot(name: String, dark: Boolean, page: PhonePage = PhonePage.HOME, menu: Boolean = false) {
         val s = ScreenshotTest().state()
         val app = RuntimeEnvironment.getApplication()
         val settingsVm = SettingsViewModel(app)
         val portsVm = PortsViewModel(app)
         captureRoboImage("screenshots/$name.png") {
-            PhoneTheme(dark = dark, reduceMotion = true) { PhoneHome(s, settingsVm, portsVm) }
+            PhoneTheme(dark = dark, reduceMotion = true) { PhoneHome(s, settingsVm, portsVm, startPage = page, startWithMenuOpen = menu) }
         }
     }
 
@@ -139,4 +142,9 @@ class PhoneScreenshotTest {
     // Page entière (écran très haut) pour voir toutes les sections d'un coup.
     @Config(qualifiers = "fr-rFR-w411dp-h2400dp-normal-long-notround-port-xxhdpi")
     @Test fun phoneFull() = shot("7c_telephone_page_entiere", dark = true)
+
+    @Test fun phoneMenu() = shot("7d_telephone_menu", dark = true, menu = true)
+
+    @Config(qualifiers = "fr-rFR-w411dp-h1500dp-normal-long-notround-port-xxhdpi")
+    @Test fun phonePhoto() = shot("7e_telephone_photo", dark = true, page = PhonePage.PHOTO)
 }

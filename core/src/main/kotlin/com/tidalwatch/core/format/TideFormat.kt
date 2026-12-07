@@ -36,4 +36,14 @@ class TideFormat(private val locale: Locale = Locale.FRANCE) {
     fun decimal1(v: Double): String = String.format(locale, "%.1f", v)
 
     fun percent(fraction: Double): String = String.format(locale, "%d %%", (fraction * 100).toInt())
+
+    /** Hauteur angulaire « 12° » / « −5° ». */
+    fun degrees(v: Double): String = String.format(locale, "%d°", Math.round(v)).replace("-", "−")
+
+    /** Direction « 128° SE » (rose des vents en français, O = ouest). */
+    fun azimuth(deg: Double): String {
+        val points = arrayOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO")
+        val d = ((Math.round(deg) % 360) + 360) % 360
+        return "$d° " + points[(((d + 11.25) / 22.5).toInt()) % 16]
+    }
 }
