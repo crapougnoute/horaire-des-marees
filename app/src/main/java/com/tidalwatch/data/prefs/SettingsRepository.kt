@@ -28,6 +28,10 @@ data class UserSettings(
     val alertLowLeadMin: Int = 30,
     val alertCoef: Boolean = false,
     val coefThreshold: Int = 95,
+    val coefAlertHour: Int = 8,
+    val alertDaily: Boolean = false,
+    val dailyHour: Int = 7,
+    val quietNight: Boolean = false,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -43,6 +47,10 @@ class SettingsRepository(private val context: Context) {
         val ALERT_LOW_LEAD = intPreferencesKey("alert_low_lead")
         val ALERT_COEF = booleanPreferencesKey("alert_coef")
         val COEF_THRESHOLD = intPreferencesKey("coef_threshold")
+        val COEF_HOUR = intPreferencesKey("coef_alert_hour")
+        val DAILY = booleanPreferencesKey("alert_daily")
+        val DAILY_HOUR = intPreferencesKey("daily_hour")
+        val QUIET = booleanPreferencesKey("quiet_night")
     }
 
     val settings: Flow<UserSettings> = context.dataStore.data.map { p ->
@@ -58,6 +66,10 @@ class SettingsRepository(private val context: Context) {
             alertLowLeadMin = p[K.ALERT_LOW_LEAD] ?: d.alertLowLeadMin,
             alertCoef = p[K.ALERT_COEF] ?: d.alertCoef,
             coefThreshold = p[K.COEF_THRESHOLD] ?: d.coefThreshold,
+            coefAlertHour = p[K.COEF_HOUR] ?: d.coefAlertHour,
+            alertDaily = p[K.DAILY] ?: d.alertDaily,
+            dailyHour = p[K.DAILY_HOUR] ?: d.dailyHour,
+            quietNight = p[K.QUIET] ?: d.quietNight,
         )
     }
 
@@ -78,4 +90,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAlertLowLead(v: Int) = context.dataStore.edit { it[K.ALERT_LOW_LEAD] = v }
     suspend fun setAlertCoef(v: Boolean) = context.dataStore.edit { it[K.ALERT_COEF] = v }
     suspend fun setCoefThreshold(v: Int) = context.dataStore.edit { it[K.COEF_THRESHOLD] = v.coerceIn(40, 120) }
+    suspend fun setCoefAlertHour(v: Int) = context.dataStore.edit { it[K.COEF_HOUR] = v.mod(24) }
+    suspend fun setAlertDaily(v: Boolean) = context.dataStore.edit { it[K.DAILY] = v }
+    suspend fun setDailyHour(v: Int) = context.dataStore.edit { it[K.DAILY_HOUR] = v.mod(24) }
+    suspend fun setQuietNight(v: Boolean) = context.dataStore.edit { it[K.QUIET] = v }
 }

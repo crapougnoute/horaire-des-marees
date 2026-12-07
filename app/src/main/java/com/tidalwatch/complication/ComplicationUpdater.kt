@@ -3,8 +3,9 @@ package com.tidalwatch.complication
 import android.content.ComponentName
 import android.content.Context
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
+import com.tidalwatch.widget.TideWidgets
 
-/** Demande au cadran de relire nos complications (après une synchro ou un changement de port). */
+/** Demande au cadran (montre) et aux widgets (téléphone) de se rafraîchir, après une synchro ou un changement de port. */
 object ComplicationUpdater {
     private val services = listOf(
         HeightComplicationService::class.java,
@@ -17,5 +18,6 @@ object ComplicationUpdater {
         services.forEach {
             ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, it)).requestUpdateAll()
         }
+        TideWidgets.updateAll(context)
     }
 }

@@ -21,6 +21,26 @@ L'application ne demande ni compte, ni clé, ni connexion Internet pour fonction
 Pour choisir votre port, touchez le nom du port en haut à droite.
 **Mises à jour** : l'application vérifie toute seule s'il existe une nouvelle version. Quand c'est le cas, un bandeau « Mise à jour disponible » apparaît : touchez **Installer la mise à jour**, puis **Mettre à jour** (la première fois, Android demande d'autoriser l'installation : touchez **Autoriser**, activez l'option, puis revenez). Vos réglages sont conservés.
 
+### Ajouter un widget sur l'écran d'accueil
+
+1. Sur l'écran d'accueil, **appuyez longuement** sur un espace vide, puis touchez **Widgets**.
+2. Cherchez **Horaire des Marées** et choisissez :
+   - **Marée maintenant** (petit carré) : hauteur d'eau, montante ou descendante, prochaines pleine et basse mer ;
+   - **Courbe des marées** (rectangle) : la courbe sur 24 h avec un trait orange à l'heure actuelle.
+3. Faites-le glisser où vous voulez. Pour l'agrandir, appuyez longuement dessus et tirez les bords.
+
+Le widget suit le port choisi dans l'application. Il se met à jour tout seul quand vous regardez votre téléphone, sans vider la batterie. Touchez-le pour ouvrir l'application.
+
+### Régler les notifications
+
+En bas de l'application, rubrique **Alertes**, activez ce que vous voulez recevoir :
+- **Avant la pleine mer** / **Avant la basse mer** : touchez **Délai de l'alerte** pour choisir à l'heure de la marée, 15 min, 30 min, 1 h ou 2 h avant ;
+- **Fort coefficient** : réglez le seuil avec **−** et **+**, et l'heure de l'alerte ;
+- **Résumé des marées du jour** : chaque jour à l'heure choisie, la liste des marées des 24 h suivantes ;
+- **Silence la nuit** : aucune alerte de pleine ou basse mer entre 22 h et 7 h.
+
+La première fois, Android demande l'autorisation d'afficher des notifications : touchez **Autoriser**.
+
 > Pourquoi ces avertissements ? L'application ne vient pas du Play Store. Le téléphone prévient par précaution pour tout fichier installé directement ; c'est normal.
 
 ---

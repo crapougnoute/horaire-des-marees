@@ -100,17 +100,17 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
                 item {
                     Toggle(
                         stringResource(R.string.alert_high), s.alertHigh, { enableAlert(vm::setAlertHigh, it) },
-                        secondary = stringResource(R.string.before_minutes, s.alertHighLeadMin),
+                        secondary = leadText(s.alertHighLeadMin),
                     )
                 }
-                if (s.alertHigh) item { CycleButton(stringResource(R.string.alert_lead), leadLabel(s.alertHighLeadMin), vm::cycleHighLead) }
+                if (s.alertHigh) item { CycleButton(stringResource(R.string.alert_lead), leadText(s.alertHighLeadMin), vm::cycleHighLead) }
                 item {
                     Toggle(
                         stringResource(R.string.alert_low), s.alertLow, { enableAlert(vm::setAlertLow, it) },
-                        secondary = stringResource(R.string.before_minutes, s.alertLowLeadMin),
+                        secondary = leadText(s.alertLowLeadMin),
                     )
                 }
-                if (s.alertLow) item { CycleButton(stringResource(R.string.alert_lead), leadLabel(s.alertLowLeadMin), vm::cycleLowLead) }
+                if (s.alertLow) item { CycleButton(stringResource(R.string.alert_lead), leadText(s.alertLowLeadMin), vm::cycleLowLead) }
                 item {
                     Toggle(
                         stringResource(R.string.alert_coef), s.alertCoef, { enableAlert(vm::setAlertCoef, it) },
@@ -125,6 +125,10 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
                         FilledTonalButton(onClick = { vm.changeCoefThreshold(5) }, modifier = Modifier.size(48.dp)) { Text("+") }
                     }
                 }
+                if (s.alertCoef) item { CycleButton(stringResource(R.string.alert_hour), stringResource(R.string.hour_value, s.coefAlertHour), vm::cycleCoefHour) }
+                item { Toggle(stringResource(R.string.alert_daily), s.alertDaily, { enableAlert(vm::setAlertDaily, it) }) }
+                if (s.alertDaily) item { CycleButton(stringResource(R.string.alert_daily_hour), stringResource(R.string.hour_value, s.dailyHour), vm::cycleDailyHour) }
+                item { Toggle(stringResource(R.string.quiet_night), s.quietNight, vm::setQuietNight, secondary = "22 h – 7 h") }
 
                 item { SectionLabel(stringResource(R.string.data_section)) }
                 item {
@@ -149,9 +153,13 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
     }
 }
 
+/** « À l'heure de la marée », « 15 min avant », « 2 h avant »… (montre et téléphone). */
 @Composable
-private fun leadLabel(min: Int): String =
-    if (min >= 60) stringResource(R.string.one_hour) else stringResource(R.string.minutes_value, min)
+fun leadText(min: Int): String = when {
+    min == 0 -> stringResource(R.string.at_tide_time)
+    min % 60 == 0 -> stringResource(R.string.before_hours, min / 60)
+    else -> stringResource(R.string.before_minutes, min)
+}
 
 @Composable
 private fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit, secondary: String? = null, enabled: Boolean = true) {

@@ -140,3 +140,39 @@ class PhoneScreenshotTest {
     @Config(qualifiers = "fr-rFR-w411dp-h2400dp-normal-long-notround-port-xxhdpi")
     @Test fun phoneFull() = shot("7c_telephone_page_entiere", dark = true)
 }
+
+/** Widgets d'écran d'accueil du téléphone, posés sur un fond d'écran neutre. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "fr-rFR-w411dp-h891dp-normal-long-notround-port-xxhdpi", application = ScreenshotApp::class)
+class WidgetScreenshotTest {
+    @Test fun widgets() {
+        val s = ScreenshotTest().state()
+        val ctx = RuntimeEnvironment.getApplication()
+        val cached = s.port to s.load.data!!
+        val d = ctx.resources.displayMetrics.density
+        fun render(views: android.widget.RemoteViews, wDp: Int, hDp: Int): android.view.View {
+            val parent = android.widget.FrameLayout(ctx)
+            val v = views.apply(ctx, parent)
+            v.measure(
+                android.view.View.MeasureSpec.makeMeasureSpec((wDp * d).toInt(), android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec((hDp * d).toInt(), android.view.View.MeasureSpec.EXACTLY),
+            )
+            v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+            return v
+        }
+        val options = android.os.Bundle().apply {
+            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 360)
+            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180)
+        }
+        val small = render(com.tidalwatch.widget.TideWidgets.nowViews(ctx, cached, s.now), 170, 170)
+        val big = render(com.tidalwatch.widget.TideWidgets.curveViews(ctx, cached, s.now, true, options), 360, 180)
+        val m = (20 * d).toInt()
+        val bmp = android.graphics.Bitmap.createBitmap(big.width + 2 * m, small.height + big.height + 3 * m, android.graphics.Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(bmp)
+        cv.drawColor(0xFF4A5A6A.toInt())
+        cv.save(); cv.translate(m.toFloat(), m.toFloat()); small.draw(cv); cv.restore()
+        cv.save(); cv.translate(m.toFloat(), (2 * m + small.height).toFloat()); big.draw(cv); cv.restore()
+        bmp.captureRoboImage("screenshots/8_widgets.png")
+    }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aperçu de la courbe dans le sélecteur de widgets (remplacé par la vraie courbe une fois posé). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="300dp" android:height="70dp" android:viewportWidth="300" android:viewportHeight="70">
+    <path android:fillColor="#3319C7D5" android:pathData="M0,50C37,50 37,12 75,12S112,58 150,58 187,10 225,10 262,52 300,52V70H0Z"/>
+    <path android:strokeColor="#FF43E4E8" android:strokeWidth="2.5" android:fillColor="#00000000" android:pathData="M0,50C37,50 37,12 75,12S112,58 150,58 187,10 225,10 262,52 300,52"/>
+    <path android:strokeColor="#FFFFB45C" android:strokeWidth="1.5" android:pathData="M50,4V70"/>
+</vector>

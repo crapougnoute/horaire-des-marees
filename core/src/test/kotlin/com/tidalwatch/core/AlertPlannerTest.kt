@@ -42,4 +42,23 @@ class AlertPlannerTest {
         assertEquals(a[0].id, again[0].id)
         assertTrue(AlertPlanner.plan(utc("2026-06-10T03:00:00Z"), events, paris, cfg.copy(coefThreshold = 100)).isEmpty())
     }
+
+    @Test fun customCoefTime() {
+        val a = AlertPlanner.plan(utc("2026-06-10T03:00:00Z"), events, paris, off.copy(coefficient = true, coefTime = java.time.LocalTime.of(6, 0)))
+        assertEquals(utc("2026-06-10T04:00:00Z"), a.single().fireAt)
+    }
+
+    @Test fun quietNightSkipsTideAlerts() {
+        // BM 20:00Z = 22:00 heure d'été : alerte 21:30 locale conservée ; à l'heure de la marée (22:00) supprimée.
+        val cfg = off.copy(low = true, quietNight = true)
+        assertEquals(2, AlertPlanner.plan(utc("2026-06-10T06:00:00Z"), events, paris, cfg).size)
+        assertEquals(1, AlertPlanner.plan(utc("2026-06-10T06:00:00Z"), events, paris, cfg.copy(lowLead = Duration.ZERO)).size)
+    }
+
+    @Test fun dailySummaryEachMorning() {
+        val a = AlertPlanner.plan(utc("2026-06-10T03:00:00Z"), events, paris, off.copy(daily = true))
+        assertEquals(listOf(AlertKind.DAILY), a.map { it.kind })
+        assertEquals(utc("2026-06-10T05:00:00Z"), a[0].fireAt) // 07:00 heure d'été
+        assertEquals(utc("2026-06-10T08:00:00Z"), a[0].event.time)
+    }
 }

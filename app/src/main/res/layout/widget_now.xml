@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Petit widget « Marée maintenant ». Les textes par défaut servent d'aperçu dans le sélecteur. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView android:id="@+id/port" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Brest" android:textColor="@color/blue_grey" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+
+    <TextView android:id="@+id/height" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="4,82 m ↑" android:textColor="@color/off_white" android:textSize="30sp"
+        android:fontFamily="sans-serif-light" android:maxLines="1" />
+
+    <TextView android:id="@+id/trend" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Marée montante" android:textColor="@color/turquoise" android:textSize="12sp"
+        android:textAllCaps="true" android:letterSpacing="0.08" android:maxLines="2" />
+
+    <TextView android:id="@+id/next" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:text="PM 16:42 · 5,82 m" android:textColor="@color/off_white"
+        android:textSize="14sp" android:maxLines="1" />
+
+    <TextView android:id="@+id/other" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="BM 22:51 · 1,10 m" android:textColor="@color/blue_grey" android:textSize="13sp" android:maxLines="1" />
+</LinearLayout>
