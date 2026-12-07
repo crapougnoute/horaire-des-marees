@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grand widget « Courbe des marées ». Les textes par défaut servent d'aperçu dans le sélecteur. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="12dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/port" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="Brest" android:textColor="@color/off_white" android:textSize="15sp" android:textStyle="bold"
+            android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/height" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="4,82 m ↑" android:textColor="@color/off_white" android:textSize="20sp" android:fontFamily="sans-serif-light" />
+        <TextView android:id="@+id/trend" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="6dp" android:text="montante" android:textColor="@color/turquoise" android:textSize="12sp" />
+    </LinearLayout>
+
+    <ImageView android:id="@+id/curve" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:layout_marginVertical="4dp" android:scaleType="fitXY" android:src="@drawable/widget_curve_preview"
+        android:contentDescription="@string/menu_chart" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <TextView android:id="@+id/next_high" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="PM 16:42" android:textColor="@color/cyan" android:textSize="13sp" />
+        <TextView android:id="@+id/next_low" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center" android:text="BM 22:51" android:textColor="@color/blue_grey" android:textSize="13sp" />
+        <TextView android:id="@+id/coef" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="end" android:text="Coef. 92" android:textColor="@color/soft_orange" android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

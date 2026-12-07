@@ -31,19 +31,26 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun setAlertLow(v: Boolean) = edit(true) { setAlertLow(v) }
     fun setAlertCoef(v: Boolean) = edit(true) { setAlertCoef(v) }
 
-    /** Délais proposés : 30 min ou 1 h (bascule). */
-    fun cycleHighLead() {
-        val next = if (settings.value.alertHighLeadMin == 30) 60 else 30
-        edit(true) { setAlertHighLead(next) }
-    }
+    fun setAlertDaily(v: Boolean) = edit(true) { setAlertDaily(v) }
+    fun setQuietNight(v: Boolean) = edit(true) { setQuietNight(v) }
 
-    fun cycleLowLead() {
-        val next = if (settings.value.alertLowLeadMin == 30) 60 else 30
-        edit(true) { setAlertLowLead(next) }
-    }
+    /** Délais proposés, en boucle : à l'heure, 15 min, 30 min, 1 h, 2 h avant. */
+    fun cycleHighLead() = edit(true) { setAlertHighLead(nextLead(settings.value.alertHighLeadMin)) }
+    fun cycleLowLead() = edit(true) { setAlertLowLead(nextLead(settings.value.alertLowLeadMin)) }
+
+    /** Heures proposées pour l'alerte coefficient et le résumé du jour. */
+    fun cycleCoefHour() = edit(true) { setCoefAlertHour(nextHour(settings.value.coefAlertHour)) }
+    fun cycleDailyHour() = edit(true) { setDailyHour(nextHour(settings.value.dailyHour)) }
 
     fun changeCoefThreshold(delta: Int) {
         val next = settings.value.coefThreshold + delta
         edit(true) { setCoefThreshold(next) }
+    }
+
+    companion object {
+        val LEADS = listOf(0, 15, 30, 60, 120)
+        val HOURS = listOf(6, 7, 8, 9, 12, 18, 20)
+        fun nextLead(cur: Int) = LEADS.firstOrNull { it > cur } ?: LEADS.first()
+        fun nextHour(cur: Int) = HOURS.firstOrNull { it > cur } ?: HOURS.first()
     }
 }
