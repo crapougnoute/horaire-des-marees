@@ -79,13 +79,13 @@
     <string name="distance_km">À %1$d km</string>
     <string name="clear_search">Effacer « %1$s »</string>
     <string name="favorites">Favoris</string>
-    <string name="all_ports">Tous les ports</string>
+    <string name="all_ports">Ports principaux</string>
     <string name="results">Résultats</string>
     <string name="no_result">Aucun port trouvé.</string>
     <string name="add_favorite">Ajouter aux favoris</string>
     <string name="remove_favorite">Retirer des favoris</string>
     <string name="use_alternative">Utiliser %1$s →</string>
-    <string name="ports_note">Seuls les lieux disposant d\'une station de marée sont proposés. Le nom de la station réellement utilisée figure dans Paramètres.</string>
+    <string name="ports_note">Plus de 2 000 marégraphes dans le monde : cherchez une ville ou un pays, ou utilisez « Port le plus proche ». Seuls les lieux disposant d\'une station de marée sont proposés.</string>
 
     <!-- Paramètres -->
     <string name="main_port">Port principal</string>

@@ -11,7 +11,7 @@ class PortCatalogTest {
         assertEquals("les-sables", PortCatalog.search("sables d olonne").single().id)
         assertEquals("boucau", PortCatalog.search("BIARRITZ").single().id)
         assertTrue(PortCatalog.search("bretagne").size >= 2)
-        assertEquals("saint-malo", PortCatalog.search("Saint-Malo").single().id)
+        assertEquals("saint-malo", PortCatalog.search("Saint-Malo").first().id)
     }
 
     @Test fun nantesHasNoInventedDataAndRedirects() {
@@ -22,7 +22,8 @@ class PortCatalogTest {
 
     @Test fun nearestSkipsPortsWithoutData() {
         val (port, km) = PortCatalog.nearest(47.2184, -1.5536) // centre de Nantes
-        assertEquals("saint-nazaire", port.id)
-        assertTrue(km in 40.0..60.0)
+        // Un vrai marégraphe nantais du monde entier, jamais la fiche « Nantes » sans données.
+        assertTrue(port.name, port.name.startsWith("Nantes") && port.id != "nantes" && port.dataAvailable)
+        assertTrue(km < 10)
     }
 }

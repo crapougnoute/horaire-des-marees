@@ -1,5 +1,6 @@
 package com.tidalwatch.core.catalog
 
+import com.tidalwatch.core.harmonic.WorldStations
 import com.tidalwatch.core.model.Port
 import java.text.Normalizer
 import java.time.ZoneId
@@ -31,8 +32,8 @@ object PortCatalog {
             aliases = listOf("Loire"),
             dataAvailable = false,
             alternativeId = "saint-nazaire",
-            note = "La marée à Nantes dépend fortement du débit de la Loire : aucune station de prédiction " +
-                "adaptée n'est disponible. Utilisez Saint-Nazaire (embouchure) à titre indicatif.",
+            note = "La marée à Nantes dépend fortement du débit de la Loire. Le marégraphe « Nantes (Chantenay) » " +
+                "est proposé dans la recherche, à titre indicatif ; Saint-Nazaire (embouchure) est plus fiable.",
         ),
         Port("les-sables", "Les Sables-d'Olonne", "Vendée", 46.4997, -1.7930, PARIS, "Les Sables-d'Olonne", aliases = listOf("Olonne")),
         Port("la-rochelle", "La Rochelle – La Pallice", "Charente-Maritime", 46.1583, -1.2206, PARIS, "La Rochelle-La Pallice", aliases = listOf("La Rochelle", "La Pallice", "Ré")),
@@ -44,7 +45,10 @@ object PortCatalog {
         ),
     )
 
-    private val byId = ports.associateBy { it.id }
+    /** Ports ci-dessus + marégraphes du monde entier (TICON-3), chargés au premier besoin. */
+    val all: List<Port> by lazy { ports + WorldStations.entries.values.map { it.port } }
+
+    private val byId by lazy { all.associateBy { it.id } }
 
     const val DEFAULT_PORT_ID = "brest"
     /** Le coefficient de marée français est défini à partir de la marée à Brest. */
@@ -54,18 +58,26 @@ object PortCatalog {
 
     fun require(id: String): Port = byId[id] ?: error("Port inconnu : $id")
 
-    /** Recherche insensible à la casse et aux accents, sur le nom, la zone et les alias. */
-    fun search(query: String): List<Port> {
-        val q = normalize(query)
-        if (q.isBlank()) return ports
-        return ports.filter { p ->
-            (listOf(p.name, p.zone, p.referenceStation) + p.aliases).any { normalize(it).contains(q) }
-        }
+    private val searchText by lazy {
+        all.associate { p -> p.id to (listOf(p.name, p.zone, p.referenceStation) + p.aliases).map(::normalize) }
     }
 
-    /** Port (avec données) le plus proche d'une position GPS, avec sa distance en km. */
+    /**
+     * Recherche insensible à la casse et aux accents, sur le nom, la zone (ou le pays) et les alias,
+     * dans le monde entier. Sans texte : la liste des ports principaux. Noms commençant par la
+     * recherche d'abord ; résultats limités à [limit] pour rester fluide sur la montre.
+     */
+    fun search(query: String, limit: Int = 80): List<Port> {
+        val q = normalize(query)
+        if (q.isBlank()) return ports
+        return all.filter { p -> searchText.getValue(p.id).any { it.contains(q) } }
+            .sortedBy { if (normalize(it.name).startsWith(q)) 0 else 1 }
+            .take(limit)
+    }
+
+    /** Port (avec données) le plus proche d'une position GPS, partout dans le monde, avec sa distance en km. */
     fun nearest(latitude: Double, longitude: Double): Pair<Port, Double> =
-        ports.filter { it.dataAvailable }
+        all.filter { it.dataAvailable }
             .map { it to distanceKm(latitude, longitude, it.latitude, it.longitude) }
             .minBy { it.second }
 
