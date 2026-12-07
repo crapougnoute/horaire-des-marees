@@ -27,6 +27,10 @@ Le fichier à télécharger : [**horaire-des-marees.apk**](https://github.com/cr
 |---|---|
 | ![Téléphone](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/7_telephone.png) | ![Téléphone, thème clair](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/7b_telephone_clair.png) |
 
+**Widgets de l'écran d'accueil**
+
+![Widgets](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/8_widgets.png)
+
 ## Ce que fait l'application
 
 - **Hauteur d'eau actuelle**, marée montante ou descendante, prochaine pleine mer et basse mer avec compte à rebours.
@@ -35,7 +39,9 @@ Le fichier à télécharger : [**horaire-des-marees.apk**](https://github.com/cr
 - **Lune et soleil** : phase, prochaines pleine et nouvelle lune, lever et coucher du soleil.
 - **13 ports** de Dunkerque à Bayonne, recherche et favoris.
 - **Mises à jour automatiques** : l'application vérifie ce dépôt et propose la nouvelle version en un appui.
-- Sur la montre : **complications** pour le cadran, **alertes** avant la pleine ou la basse mer, mode ambiant économe.
+- Sur le téléphone : **widgets** pour l'écran d'accueil (marée actuelle, courbe sur 24 h).
+- **Alertes personnalisables** : pleine mer, basse mer (à l'heure ou jusqu'à 2 h avant), fort coefficient (seuil et heure au choix), résumé quotidien, silence la nuit.
+- Sur la montre : **complications** pour le cadran, mode ambiant économe.
 
 ## Précision
 
