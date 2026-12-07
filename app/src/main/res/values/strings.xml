@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Langue par défaut : français. Pour ajouter l'anglais / l'espagnol / l'allemand,
+     créer values-en/, values-es/, values-de/ avec un strings.xml traduit (mêmes clés). -->
+<resources>
+    <string name="app_name">Tidal Watch</string>
+
+    <!-- Tableau de bord -->
+    <string name="loading">Chargement…</string>
+    <string name="tide_rising">Marée montante</string>
+    <string name="tide_falling">Marée descendante</string>
+    <string name="rising_short">montante</string>
+    <string name="falling_short">descendante</string>
+    <string name="next_high">Pleine mer</string>
+    <string name="next_low">Basse mer</string>
+    <string name="high_tide">Pleine mer</string>
+    <string name="low_tide">Basse mer</string>
+    <string name="pm_short">PM</string>
+    <string name="bm_short">BM</string>
+    <string name="in_duration">Dans %1$s</string>
+    <string name="coef_value">Coef. %1$d</string>
+    <string name="coef_short">Coef.</string>
+    <string name="offline_since">Hors ligne · %1$s %2$s</string>
+    <string name="last_update">Mise à jour : %1$s %2$s</string>
+    <string name="retry">Réessayer</string>
+    <string name="today">Aujourd\'hui</string>
+    <string name="tomorrow">Demain</string>
+    <string name="yesterday">Hier</string>
+    <string name="data_expired">Les prédictions en mémoire sont périmées. Connectez la montre pour les actualiser.</string>
+    <string name="demo_badge">DÉMO</string>
+    <string name="demo_prefix">[DÉMO]</string>
+    <string name="demo_warning">Mode démonstration : courbe fictive, ne pas utiliser pour naviguer ni pêcher.</string>
+
+    <!-- États -->
+    <string name="status_up_to_date">Données à jour</string>
+    <string name="status_old">Données anciennes</string>
+    <string name="status_offline">Hors ligne, données en mémoire</string>
+    <string name="status_demo">Mode démonstration</string>
+    <string name="status_loading">Chargement</string>
+    <string name="status_error">Aucune donnée</string>
+
+    <!-- Erreurs -->
+    <string name="error_missing_key">Aucune clé API configurée.</string>
+    <string name="error_unauthorized">Clé API refusée par le fournisseur.</string>
+    <string name="error_quota">Crédits API épuisés.</string>
+    <string name="error_network">Pas de connexion et aucune donnée en mémoire.</string>
+    <string name="error_server">Le fournisseur de données ne répond pas correctement.</string>
+    <string name="error_no_data">Aucune donnée disponible.</string>
+    <string name="no_station">Aucune station de marée adaptée pour ce lieu.</string>
+    <string name="no_station_short">Pas de station adaptée</string>
+
+    <!-- Menu -->
+    <string name="menu_chart">Courbe des marées</string>
+    <string name="menu_upcoming">Prochaines marées</string>
+    <string name="menu_moon">Lune et soleil</string>
+    <string name="menu_ports">Ports</string>
+    <string name="menu_settings">Paramètres</string>
+
+    <!-- Courbe -->
+    <string name="previous_day">Jour précédent</string>
+    <string name="next_day">Jour suivant</string>
+
+    <!-- Lune / soleil -->
+    <string name="phase_new">Nouvelle lune</string>
+    <string name="phase_waxing_crescent">Premier croissant</string>
+    <string name="phase_first_quarter">Premier quartier</string>
+    <string name="phase_waxing_gibbous">Gibbeuse croissante</string>
+    <string name="phase_full">Pleine lune</string>
+    <string name="phase_waning_gibbous">Gibbeuse décroissante</string>
+    <string name="phase_last_quarter">Dernier quartier</string>
+    <string name="phase_waning_crescent">Dernier croissant</string>
+    <string name="moon_illumination">Éclairée à %1$s</string>
+    <string name="moon_age">Âge lunaire</string>
+    <string name="days_value">%1$s j</string>
+    <string name="next_full_moon">Pleine lune</string>
+    <string name="next_new_moon">Nouvelle lune</string>
+    <string name="next_first_quarter">Premier quartier</string>
+    <string name="next_last_quarter">Dernier quartier</string>
+    <string name="sun_section">Soleil · %1$s</string>
+    <string name="sunrise">Lever</string>
+    <string name="sunset">Coucher</string>
+    <string name="daylight">Durée du jour</string>
+    <string name="hours_minutes">%1$d h %2$02d</string>
+    <string name="astro_note">Lune et soleil calculés sur la montre (précision ≈ 1 h pour les phases, ≈ 2 min pour le soleil).</string>
+
+    <!-- Ports -->
+    <string name="search">Rechercher un port</string>
+    <string name="search_hint">Ville, port ou zone</string>
+    <string name="nearest_port">Port le plus proche</string>
+    <string name="locating">Localisation…</string>
+    <string name="location_unavailable">Position indisponible</string>
+    <string name="distance_km">À %1$d km</string>
+    <string name="clear_search">Effacer « %1$s »</string>
+    <string name="favorites">Favoris</string>
+    <string name="all_ports">Tous les ports</string>
+    <string name="results">Résultats</string>
+    <string name="no_result">Aucun port trouvé.</string>
+    <string name="add_favorite">Ajouter aux favoris</string>
+    <string name="remove_favorite">Retirer des favoris</string>
+    <string name="use_alternative">Utiliser %1$s →</string>
+    <string name="ports_note">Seuls les lieux disposant d\'une station de marée sont proposés. Le nom de la station réellement utilisée figure dans Paramètres.</string>
+
+    <!-- Paramètres -->
+    <string name="main_port">Port principal</string>
+    <string name="display">Affichage</string>
+    <string name="dark_theme">Thème sombre</string>
+    <string name="show_coefficients">Coefficients</string>
+    <string name="height_unit">Unité de hauteur</string>
+    <string name="meters">Mètres</string>
+    <string name="alerts">Alertes</string>
+    <string name="alert_high">Avant la pleine mer</string>
+    <string name="alert_low">Avant la basse mer</string>
+    <string name="alert_coef">Fort coefficient</string>
+    <string name="alert_lead">Délai de l\'alerte</string>
+    <string name="before_minutes">%1$d min avant</string>
+    <string name="minutes_value">%1$d min</string>
+    <string name="one_hour">1 h</string>
+    <string name="coef_threshold_value">Coef. ≥ %1$d</string>
+    <string name="data_section">Données</string>
+    <string name="sync_frequency">Synchronisation</string>
+    <string name="every_hours">Toutes les %1$d h</string>
+    <string name="demo_mode">Mode démonstration</string>
+    <string name="demo_forced">Aucune clé API : démo imposée</string>
+    <string name="source">Source</string>
+    <string name="source_demo">Démo (fictif)</string>
+    <string name="source_worldtides">WorldTides</string>
+    <string name="station">Station</string>
+    <string name="datum">Référence</string>
+    <string name="updated">Mise à jour</string>
+    <string name="version">Version</string>
+    <string name="source_note">Prédictions WorldTides, hauteurs au-dessus du zéro des cartes (CD). Ce ne sont pas les prédictions officielles du SHOM : ne pas utiliser seules pour la navigation.</string>
+    <string name="coef_note">Coefficients calculés d\'après le marnage à Brest (méthode approchée, écart possible de quelques points avec les coefficients officiels).</string>
+
+    <!-- Coefficients -->
+    <string name="coef_long">Coefficient %1$d · %2$s</string>
+    <string name="coef_very_high">très grande marée</string>
+    <string name="coef_spring">vives-eaux</string>
+    <string name="coef_medium">marée moyenne</string>
+    <string name="coef_neap">mortes-eaux</string>
+
+    <!-- Complications -->
+    <string name="complication_height">Marée : hauteur</string>
+    <string name="complication_next_high">Marée : prochaine PM</string>
+    <string name="complication_next_low">Marée : prochaine BM</string>
+    <string name="complication_coef">Marée : coefficient</string>
+    <string name="cd_height">Hauteur d\'eau %1$s, marée %2$s</string>
+    <string name="cd_coef">Coefficient de marée %1$d</string>
+
+    <!-- Notifications -->
+    <string name="channel_alerts">Alertes de marée</string>
+    <string name="channel_alerts_desc">Rappels avant pleine mer, basse mer et forts coefficients</string>
+    <string name="alert_high_title">Pleine mer à %1$s</string>
+    <string name="alert_low_title">Basse mer à %1$s</string>
+    <string name="alert_coef_title">Coefficient %1$d aujourd\'hui</string>
+    <string name="alert_text">%1$s · %2$s</string>
+    <string name="alert_coef_text">%1$s · pleine mer %2$s · %3$s</string>
+</resources>

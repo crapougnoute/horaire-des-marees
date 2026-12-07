@@ -1,0 +1,87 @@
+package com.tidalwatch.core.catalog
+
+import com.tidalwatch.core.model.Port
+import java.text.Normalizer
+import java.time.ZoneId
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * Ports disponibles. Les coordonnées sont celles des marégraphes / ports de référence ;
+ * le fournisseur (WorldTides) choisit la station la plus proche et renvoie son nom,
+ * qui est affiché tel quel dans l'application.
+ */
+object PortCatalog {
+    private val PARIS: ZoneId = ZoneId.of("Europe/Paris")
+
+    val ports: List<Port> = listOf(
+        Port("dunkerque", "Dunkerque", "Mer du Nord", 51.0480, 2.3668, PARIS, "Dunkerque"),
+        Port("le-havre", "Le Havre", "Baie de Seine", 49.4819, 0.1061, PARIS, "Le Havre"),
+        Port("cherbourg", "Cherbourg", "Cotentin – Manche", 49.6513, -1.6356, PARIS, "Cherbourg", aliases = listOf("Cherbourg-en-Cotentin")),
+        Port("saint-malo", "Saint-Malo", "Bretagne nord", 48.6406, -2.0283, PARIS, "Saint-Malo", aliases = listOf("Dinard")),
+        Port("roscoff", "Roscoff", "Bretagne nord", 48.7183, -3.9661, PARIS, "Roscoff"),
+        Port("brest", "Brest", "Finistère – Iroise", 48.3829, -4.4950, PARIS, "Brest"),
+        Port("concarneau", "Concarneau", "Bretagne sud", 47.8733, -3.9067, PARIS, "Concarneau"),
+        Port("saint-nazaire", "Saint-Nazaire", "Estuaire de la Loire", 47.2669, -2.2019, PARIS, "Saint-Nazaire"),
+        Port(
+            "nantes", "Nantes", "Estuaire de la Loire", 47.2063, -1.5640, PARIS, "—",
+            aliases = listOf("Loire"),
+            dataAvailable = false,
+            alternativeId = "saint-nazaire",
+            note = "La marée à Nantes dépend fortement du débit de la Loire : aucune station de prédiction " +
+                "adaptée n'est disponible. Utilisez Saint-Nazaire (embouchure) à titre indicatif.",
+        ),
+        Port("les-sables", "Les Sables-d'Olonne", "Vendée", 46.4997, -1.7930, PARIS, "Les Sables-d'Olonne", aliases = listOf("Olonne")),
+        Port("la-rochelle", "La Rochelle – La Pallice", "Charente-Maritime", 46.1583, -1.2206, PARIS, "La Rochelle-La Pallice", aliases = listOf("La Rochelle", "La Pallice", "Ré")),
+        Port("arcachon", "Arcachon (Eyrac)", "Bassin d'Arcachon", 44.6650, -1.1636, PARIS, "Arcachon-Eyrac", aliases = listOf("Arcachon", "Cap Ferret")),
+        Port(
+            "boucau", "Boucau-Bayonne", "Côte basque", 43.5276, -1.5148, PARIS, "Boucau-Bayonne",
+            aliases = listOf("Biarritz", "Bayonne", "Anglet"),
+            note = "Station la plus proche de Biarritz (≈ 6 km). Aucune correction n'est appliquée pour Biarritz.",
+        ),
+    )
+
+    private val byId = ports.associateBy { it.id }
+
+    const val DEFAULT_PORT_ID = "brest"
+    /** Le coefficient de marée français est défini à partir de la marée à Brest. */
+    const val COEFFICIENT_REFERENCE_ID = "brest"
+
+    fun byId(id: String?): Port? = id?.let { byId[it] }
+
+    fun require(id: String): Port = byId[id] ?: error("Port inconnu : $id")
+
+    /** Recherche insensible à la casse et aux accents, sur le nom, la zone et les alias. */
+    fun search(query: String): List<Port> {
+        val q = normalize(query)
+        if (q.isBlank()) return ports
+        return ports.filter { p ->
+            (listOf(p.name, p.zone, p.referenceStation) + p.aliases).any { normalize(it).contains(q) }
+        }
+    }
+
+    /** Port (avec données) le plus proche d'une position GPS, avec sa distance en km. */
+    fun nearest(latitude: Double, longitude: Double): Pair<Port, Double> =
+        ports.filter { it.dataAvailable }
+            .map { it to distanceKm(latitude, longitude, it.latitude, it.longitude) }
+            .minBy { it.second }
+
+    fun normalize(s: String): String =
+        Normalizer.normalize(s, Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .lowercase()
+            .replace(Regex("[^a-z0-9]+"), " ")
+            .trim()
+
+    /** Distance orthodromique (haversine). */
+    fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val r = 6371.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = sin(dLat / 2).pow(2) + cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2).pow(2)
+        return 2 * r * asin(sqrt(a))
+    }
+}

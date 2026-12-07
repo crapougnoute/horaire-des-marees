@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="night">#FF071827</color>
+    <color name="ocean">#FF0B2940</color>
+    <color name="turquoise">#FF19C7D5</color>
+    <color name="cyan">#FF43E4E8</color>
+    <color name="off_white">#FFF4F8FA</color>
+    <color name="blue_grey">#FF8FA8B8</color>
+    <color name="soft_orange">#FFFFB45C</color>
+</resources>

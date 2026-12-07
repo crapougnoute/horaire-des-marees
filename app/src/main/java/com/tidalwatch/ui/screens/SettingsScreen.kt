@@ -1,0 +1,178 @@
+package com.tidalwatch.ui.screens
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SwitchButton
+import androidx.wear.compose.material3.Text
+import com.tidalwatch.BuildConfig
+import com.tidalwatch.R
+import com.tidalwatch.core.format.TideFormat
+import com.tidalwatch.ui.components.InfoRow
+import com.tidalwatch.ui.components.Note
+import com.tidalwatch.ui.components.OceanBackground
+import com.tidalwatch.ui.components.SectionLabel
+import com.tidalwatch.ui.components.TidalCard
+import com.tidalwatch.ui.navigation.Routes
+import com.tidalwatch.ui.theme.LocalTidalColors
+import com.tidalwatch.ui.theme.TidalType
+import com.tidalwatch.ui.viewmodel.SettingsViewModel
+import com.tidalwatch.ui.viewmodel.TideUiState
+
+@Composable
+fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (String) -> Unit) {
+    val c = LocalTidalColors.current
+    val s by vm.settings.collectAsStateWithLifecycle()
+    val listState = rememberScalingLazyListState()
+    val context = LocalContext.current
+    val fmt = remember { TideFormat() }
+
+    // Les alertes nécessitent la permission de notifications (Android 13+).
+    val pendingAlert = remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) pendingAlert.value?.invoke(true)
+    }
+    fun enableAlert(setter: (Boolean) -> Unit, enable: Boolean) {
+        val needs = enable && Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needs) {
+            pendingAlert.value = setter
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            setter(enable)
+        }
+    }
+
+    OceanBackground(waterLevel = 0f) {
+        ScreenScaffold(scrollState = listState) {
+            ScalingLazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(top = 28.dp, bottom = 40.dp, start = 10.dp, end = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                item { ListHeader { Text(stringResource(R.string.menu_settings), color = c.text) } }
+
+                item {
+                    Button(
+                        onClick = { onNavigate(Routes.PORTS) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        secondaryLabel = { Text(tide?.port?.name ?: "—") },
+                    ) { Text(stringResource(R.string.main_port)) }
+                }
+
+                item { SectionLabel(stringResource(R.string.display)) }
+                item { Toggle(stringResource(R.string.dark_theme), s.darkTheme, vm::setDarkTheme) }
+                item { Toggle(stringResource(R.string.show_coefficients), s.showCoefficients, vm::setShowCoefficients) }
+                item { TidalCard { InfoRow(stringResource(R.string.height_unit), stringResource(R.string.meters)) } }
+
+                item { SectionLabel(stringResource(R.string.alerts)) }
+                item {
+                    Toggle(
+                        stringResource(R.string.alert_high), s.alertHigh, { enableAlert(vm::setAlertHigh, it) },
+                        secondary = stringResource(R.string.before_minutes, s.alertHighLeadMin),
+                    )
+                }
+                if (s.alertHigh) item { CycleButton(stringResource(R.string.alert_lead), leadLabel(s.alertHighLeadMin), vm::cycleHighLead) }
+                item {
+                    Toggle(
+                        stringResource(R.string.alert_low), s.alertLow, { enableAlert(vm::setAlertLow, it) },
+                        secondary = stringResource(R.string.before_minutes, s.alertLowLeadMin),
+                    )
+                }
+                if (s.alertLow) item { CycleButton(stringResource(R.string.alert_lead), leadLabel(s.alertLowLeadMin), vm::cycleLowLead) }
+                item {
+                    Toggle(
+                        stringResource(R.string.alert_coef), s.alertCoef, { enableAlert(vm::setAlertCoef, it) },
+                        secondary = stringResource(R.string.coef_threshold_value, s.coefThreshold),
+                        enabled = s.showCoefficients,
+                    )
+                }
+                if (s.alertCoef) item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        FilledTonalButton(onClick = { vm.changeCoefThreshold(-5) }, modifier = Modifier.size(48.dp)) { Text("−") }
+                        Text("${s.coefThreshold}", style = TidalType.big, color = c.text, textAlign = TextAlign.Center)
+                        FilledTonalButton(onClick = { vm.changeCoefThreshold(5) }, modifier = Modifier.size(48.dp)) { Text("+") }
+                    }
+                }
+
+                item { SectionLabel(stringResource(R.string.data_section)) }
+                item { CycleButton(stringResource(R.string.sync_frequency), stringResource(R.string.every_hours, s.syncHours), vm::cycleSyncHours) }
+                item {
+                    Toggle(
+                        stringResource(R.string.demo_mode), s.demoMode || !vm.apiKeyConfigured, vm::setDemoMode,
+                        secondary = if (!vm.apiKeyConfigured) stringResource(R.string.demo_forced) else null,
+                        enabled = vm.apiKeyConfigured,
+                    )
+                }
+                item {
+                    TidalCard {
+                        val data = tide?.load?.data
+                        val zone = tide?.port?.timeZone
+                        InfoRow(stringResource(R.string.source), stringResource(if (tide?.isDemo != false) R.string.source_demo else R.string.source_worldtides))
+                        data?.sourceStationName?.let { InfoRow(stringResource(R.string.station), it) }
+                        data?.datum?.let { InfoRow(stringResource(R.string.datum), it) }
+                        if (data != null && zone != null) {
+                            InfoRow(stringResource(R.string.updated), "${fmt.dayShort(data.fetchedAt, zone)} ${fmt.time(data.fetchedAt, zone)}")
+                        }
+                        data?.copyright?.let { Text(it, style = TidalType.caption, color = c.textMuted) }
+                    }
+                }
+                item { Note(stringResource(R.string.source_note)) }
+                item { Note(stringResource(R.string.coef_note)) }
+                item { TidalCard { InfoRow(stringResource(R.string.version), BuildConfig.VERSION_NAME) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun leadLabel(min: Int): String =
+    if (min >= 60) stringResource(R.string.one_hour) else stringResource(R.string.minutes_value, min)
+
+@Composable
+private fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit, secondary: String? = null, enabled: Boolean = true) {
+    SwitchButton(
+        checked = checked,
+        onCheckedChange = onChange,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        secondaryLabel = if (secondary != null) { { Text(secondary) } } else null,
+    ) { Text(label) }
+}
+
+@Composable
+private fun CycleButton(label: String, value: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.filledTonalButtonColors(),
+        secondaryLabel = { Text(value) },
+    ) { Text(label) }
+}
