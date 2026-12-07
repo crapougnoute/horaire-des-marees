@@ -35,12 +35,13 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun setQuietNight(v: Boolean) = edit(true) { setQuietNight(v) }
 
     /** Délais proposés, en boucle : à l'heure, 15 min, 30 min, 1 h, 2 h avant. */
-    fun cycleHighLead() = edit(true) { setAlertHighLead(nextLead(settings.value.alertHighLeadMin)) }
-    fun cycleLowLead() = edit(true) { setAlertLowLead(nextLead(settings.value.alertLowLeadMin)) }
+    // Valeur calculée hors du bloc : dans edit {}, « settings » désigne le Flow du dépôt.
+    fun cycleHighLead() { val v = nextLead(settings.value.alertHighLeadMin); edit(true) { setAlertHighLead(v) } }
+    fun cycleLowLead() { val v = nextLead(settings.value.alertLowLeadMin); edit(true) { setAlertLowLead(v) } }
 
     /** Heures proposées pour l'alerte coefficient et le résumé du jour. */
-    fun cycleCoefHour() = edit(true) { setCoefAlertHour(nextHour(settings.value.coefAlertHour)) }
-    fun cycleDailyHour() = edit(true) { setDailyHour(nextHour(settings.value.dailyHour)) }
+    fun cycleCoefHour() { val v = nextHour(settings.value.coefAlertHour); edit(true) { setCoefAlertHour(v) } }
+    fun cycleDailyHour() { val v = nextHour(settings.value.dailyHour); edit(true) { setDailyHour(v) } }
 
     fun changeCoefThreshold(delta: Int) {
         val next = settings.value.coefThreshold + delta
