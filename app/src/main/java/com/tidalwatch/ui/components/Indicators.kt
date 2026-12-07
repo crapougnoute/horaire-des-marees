@@ -1,11 +1,10 @@
 package com.tidalwatch.ui.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -33,17 +32,19 @@ import com.tidalwatch.ui.theme.LocalTidalColors
 import com.tidalwatch.ui.theme.TidalType
 import com.tidalwatch.ui.viewmodel.SyncStatus
 
-/** Flèche de tendance qui « respire » doucement dans le sens de la marée. */
+/** Flèche de tendance : trois « respirations » dans le sens de la marée, puis immobile. */
 @Composable
 fun TrendArrow(rising: Boolean, modifier: Modifier = Modifier, size: Dp = 14.dp) {
     val c = LocalTidalColors.current
     val reduce = LocalReduceMotion.current
-    val shift = if (reduce) {
-        0f
-    } else {
-        rememberInfiniteTransition(label = "arrow")
-            .animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "shift").value
+    val anim = remember { Animatable(0f) }
+    LaunchedEffect(rising, reduce) {
+        if (!reduce) repeat(3) {
+            anim.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
+            anim.animateTo(0f, tween(700, easing = FastOutSlowInEasing))
+        }
     }
+    val shift = anim.value
     Canvas(modifier.size(size)) {
         val dir = if (rising) -1f else 1f
         val dy = dir * shift * this.size.height * 0.15f
@@ -62,20 +63,18 @@ fun TrendArrow(rising: Boolean, modifier: Modifier = Modifier, size: Dp = 14.dp)
     }
 }
 
-/** Pastille d'état des données : turquoise = à jour, orange = hors ligne / ancien / démo. */
+/** Pastille d'état des données : turquoise = à jour, gris = calcul, orange = indisponible. */
 @Composable
-fun SyncDot(status: SyncStatus, stale: Boolean, modifier: Modifier = Modifier) {
+fun SyncDot(status: SyncStatus, modifier: Modifier = Modifier) {
     val c = LocalTidalColors.current
-    val color = when {
-        status == SyncStatus.UP_TO_DATE && !stale -> c.accentBright
-        status == SyncStatus.LOADING -> c.textMuted
-        else -> c.alert
+    val color = when (status) {
+        SyncStatus.UP_TO_DATE -> c.accentBright
+        SyncStatus.LOADING -> c.textMuted
+        SyncStatus.ERROR -> c.alert
     }
     val desc = stringResource(
         when (status) {
-            SyncStatus.UP_TO_DATE -> if (stale) R.string.status_old else R.string.status_up_to_date
-            SyncStatus.OFFLINE -> R.string.status_offline
-            SyncStatus.DEMO -> R.string.status_demo
+            SyncStatus.UP_TO_DATE -> R.string.status_up_to_date
             SyncStatus.LOADING -> R.string.status_loading
             SyncStatus.ERROR -> R.string.status_error
         },
@@ -86,20 +85,6 @@ fun SyncDot(status: SyncStatus, stale: Boolean, modifier: Modifier = Modifier) {
             .clip(CircleShape)
             .background(color)
             .semantics { contentDescription = desc },
-    )
-}
-
-/** Badge « DÉMO » : obligatoire dès que des données fictives sont affichées. */
-@Composable
-fun DemoBadge(modifier: Modifier = Modifier) {
-    Text(
-        stringResource(R.string.demo_badge),
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(Brand.SoftOrange)
-            .padding(horizontal = 6.dp, vertical = 1.dp),
-        style = TidalType.label,
-        color = Brand.Night,
     )
 }
 

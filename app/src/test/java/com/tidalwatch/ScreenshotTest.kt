@@ -1,0 +1,110 @@
+package com.tidalwatch
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import androidx.wear.compose.material3.AppScaffold
+import androidx.work.Configuration
+import androidx.work.testing.SynchronousExecutor
+import androidx.work.testing.WorkManagerTestInitHelper
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.tidalwatch.core.astro.MoonCalculator
+import com.tidalwatch.core.astro.SunCalculator
+import com.tidalwatch.core.catalog.PortCatalog
+import com.tidalwatch.core.harmonic.HarmonicTideProvider
+import com.tidalwatch.core.repository.TideRepository
+import com.tidalwatch.core.tide.TideCalculator
+import com.tidalwatch.data.prefs.UserSettings
+import com.tidalwatch.ui.screens.ChartScreen
+import com.tidalwatch.ui.screens.DashboardScreen
+import com.tidalwatch.ui.screens.MoonScreen
+import com.tidalwatch.ui.screens.PortsScreen
+import com.tidalwatch.ui.screens.SettingsScreen
+import com.tidalwatch.ui.screens.UpcomingScreen
+import com.tidalwatch.ui.theme.TidalTheme
+import com.tidalwatch.ui.viewmodel.PortsViewModel
+import com.tidalwatch.ui.viewmodel.SettingsViewModel
+import com.tidalwatch.ui.viewmodel.SyncStatus
+import com.tidalwatch.ui.viewmodel.TideLoadState
+import com.tidalwatch.ui.viewmodel.TideUiState
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+
+/** Application de test : WorkManager en mode test avant l'initialisation normale. */
+class ScreenshotApp : TidalWatchApp() {
+    override fun onCreate() {
+        runCatching {
+            WorkManagerTestInitHelper.initializeTestWorkManager(
+                this, Configuration.Builder().setExecutor(SynchronousExecutor()).build(),
+            )
+        }
+        super.onCreate()
+    }
+}
+
+/**
+ * Captures d'écran de chaque écran, rendues sur une montre ronde 454 px (Robolectric + Roborazzi),
+ * avec de vraies prédictions harmoniques pour Brest. Images : app/screenshots/.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w227dp-h227dp-small-notlong-round-watch-xhdpi", application = ScreenshotApp::class)
+class ScreenshotTest {
+    private val now = Instant.parse("2026-12-07T09:40:00Z")
+
+    private fun state(): TideUiState {
+        val port = PortCatalog.require("brest")
+        val data = runBlocking {
+            HarmonicTideProvider(Clock.fixed(now, ZoneOffset.UTC)).fetch(port, TideRepository.fetchStart(now, port), TideRepository.FETCH_SPAN)
+        }
+        return TideUiState(
+            load = TideLoadState(port = port, data = data, status = SyncStatus.UP_TO_DATE),
+            settings = UserSettings(),
+            now = now,
+            snapshot = TideCalculator.snapshot(now, data),
+            moon = MoonCalculator.info(now),
+            sun = SunCalculator.times(now.atZone(port.timeZone).toLocalDate(), port.latitude, port.longitude),
+        )
+    }
+
+    private fun shot(name: String, dark: Boolean = true, ambient: Boolean = false, content: @Composable () -> Unit) {
+        captureRoboImage("screenshots/$name.png") {
+            TidalTheme(dark = dark, ambient = ambient, reduceMotion = true) {
+                Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black)) {
+                    AppScaffold { content() }
+                }
+            }
+        }
+    }
+
+    @Test fun dashboard() { val s = state(); shot("1_tableau_de_bord") { DashboardScreen(s, {}, {}) } }
+    @Test fun dashboardLight() { val s = state(); shot("1b_tableau_de_bord_clair", dark = false) { DashboardScreen(s, {}, {}) } }
+    @Test fun dashboardAmbient() { val s = state(); shot("1c_mode_ambiant", ambient = true) { DashboardScreen(s, {}, {}) } }
+    @Test fun chart() { val s = state(); shot("2_courbe") { ChartScreen(s) } }
+    @Test fun upcoming() { val s = state(); shot("3_prochaines_marees") { UpcomingScreen(s) } }
+    @Test fun moon() { val s = state(); shot("4_lune_soleil") { MoonScreen(s) } }
+
+    @Test fun ports() {
+        val vm = PortsViewModel(RuntimeEnvironment.getApplication())
+        shot("5_ports") { PortsScreen(vm, {}) }
+    }
+
+    @Test fun settings() {
+        val s = state()
+        val vm = SettingsViewModel(RuntimeEnvironment.getApplication())
+        shot("6_parametres") { SettingsScreen(vm, s, {}) }
+    }
+}

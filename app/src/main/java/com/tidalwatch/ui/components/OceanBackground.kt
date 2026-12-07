@@ -1,11 +1,10 @@
 package com.tidalwatch.ui.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -23,7 +22,7 @@ import kotlin.math.sin
 /**
  * Fond océan : dégradé radial sombre + deux houles très lentes en bas de l'écran.
  * [waterLevel] (0..1) règle la hauteur de la houle selon le niveau de la marée.
- * Animation coupée en mode ambiant / économie d'énergie.
+ * Animation brève à l'ouverture, coupée en mode ambiant / économie d'énergie.
  */
 @Composable
 fun OceanBackground(
@@ -33,12 +32,11 @@ fun OceanBackground(
 ) {
     val c = LocalTidalColors.current
     val reduce = LocalReduceMotion.current
-    val phase = if (reduce) {
-        0f
-    } else {
-        val t = rememberInfiniteTransition(label = "swell")
-        t.animateFloat(0f, 1f, infiniteRepeatable(tween(9_000, easing = LinearEasing), RepeatMode.Restart), label = "phase").value
-    }
+    // Houle animée seulement 6 s à l'ouverture de l'écran puis figée : aucun rendu permanent,
+    // l'écran ne se redessine plus tant que rien ne change (économie de batterie).
+    val swell = remember { Animatable(0f) }
+    LaunchedEffect(reduce) { if (!reduce) swell.animateTo(1f, tween(6_000, easing = LinearOutSlowInEasing)) }
+    val phase = swell.value * 0.35f
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(

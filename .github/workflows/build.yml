@@ -23,9 +23,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # Aucune clé API dans la CI : le dépôt est public et l'APK serait téléchargeable.
-      # L'APK de la CI démarre donc en mode démonstration (clairement signalé).
-      - name: Tests unitaires
+      # Aucune clé API nulle part : les marées sont calculées sur la montre.
+      # Les tests de l'app génèrent aussi les captures d'écran (app/screenshots/).
+      - name: Tests unitaires et captures d'écran
         run: ./gradlew --no-configuration-cache :core:test :app:testDebugUnitTest
 
       - name: Compilation des APK
@@ -44,8 +44,24 @@ jobs:
           name: test-reports
           path: "**/build/reports/tests/"
 
-      - name: Publication (tags v*)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: app/build/outputs/apk/debug/*.apk
+      - name: Captures d'écran → branche screenshots
+        if: always() && github.ref == 'refs/heads/main'
+        run: |
+          [ -d app/screenshots ] || exit 0
+          cd app/screenshots
+          git init -q -b screenshots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Captures ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" screenshots
+
+      - name: Publication de l'APK (release « latest »)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/release/*.apk tidal-watch.apk
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest tidal-watch.apk --target "$GITHUB_SHA" \
+            --title "Tidal Watch (dernière version)" \
+            --notes "APK release optimisé, construit automatiquement depuis main ($GITHUB_SHA). Aucune clé API : marées calculées sur la montre."

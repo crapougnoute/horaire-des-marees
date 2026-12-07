@@ -24,7 +24,6 @@ import com.tidalwatch.R
 import com.tidalwatch.core.format.TideFormat
 import com.tidalwatch.core.model.TideEvent
 import com.tidalwatch.core.model.TideType
-import com.tidalwatch.ui.components.DemoBadge
 import com.tidalwatch.ui.components.Note
 import com.tidalwatch.ui.components.OceanBackground
 import com.tidalwatch.ui.components.TidalCard
@@ -56,7 +55,6 @@ fun UpcomingScreen(state: TideUiState?) {
                 item {
                     ListHeader { Text(stringResource(R.string.menu_upcoming), color = c.text) }
                 }
-                if (state?.isDemo == true) item { DemoBadge() }
                 if (upcoming.isEmpty()) {
                     item { Note(errorText(state?.load?.error)) }
                 }

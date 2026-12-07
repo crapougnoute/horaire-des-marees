@@ -31,9 +31,8 @@ sealed interface TideResult {
 }
 
 /**
- * Point d'accès unique aux prédictions : cache d'abord, réseau seulement si nécessaire.
- * Les données d'un fournisseur et celles du mode démo sont stockées séparément
- * (clé = port + source) : des données fictives ne remplacent jamais des données réelles.
+ * Point d'accès unique aux prédictions : cache d'abord, recalcul seulement si nécessaire.
+ * Le cache est indexé par port et par source : des données de sources différentes ne se mélangent jamais.
  */
 class TideRepository(
     private val cache: TideCache,
@@ -50,7 +49,7 @@ class TideRepository(
         provider: TideDataProvider,
         forceRefresh: Boolean = false,
         maxAge: Duration = Duration.ofHours(24),
-        minAhead: Duration = Duration.ofDays(2),
+        minAhead: Duration = Duration.ofDays(7),
     ): TideResult = mutex.withLock {
         val now = clock.instant()
         val cached = cache.load(port.id, provider.source)
@@ -75,8 +74,8 @@ class TideRepository(
         cache.load(portId, source)?.takeIf { it.covers(clock.instant()) }
 
     companion object {
-        /** 7 jours = 1 crédit WorldTides par type de donnée ; on commence la veille (consultation J-1). */
-        val FETCH_SPAN: Duration = Duration.ofDays(7)
+        /** Veille + 14 jours : consultation de J-1 à J+14, même sans recalcul. */
+        val FETCH_SPAN: Duration = Duration.ofDays(15)
 
         /** Minuit de la veille, heure locale du port (gère les changements d'heure). */
         fun fetchStart(now: Instant, port: Port): Instant =

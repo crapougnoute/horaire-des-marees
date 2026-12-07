@@ -34,11 +34,10 @@ class TideAlertReceiver : BroadcastReceiver() {
             AlertKind.LOW -> context.getString(R.string.alert_low_title, time)
             AlertKind.COEFFICIENT -> context.getString(R.string.alert_coef_title, coef)
         }
-        var text = when (kind) {
+        val text = when (kind) {
             AlertKind.COEFFICIENT -> context.getString(R.string.alert_coef_text, port.name, time, height)
             else -> context.getString(R.string.alert_text, port.name, height)
         }
-        if (intent.getBooleanExtra(EXTRA_DEMO, false)) text = context.getString(R.string.demo_prefix) + " " + text
 
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -63,6 +62,5 @@ class TideAlertReceiver : BroadcastReceiver() {
         const val EXTRA_COEF = "coef"
         const val EXTRA_PORT_ID = "port_id"
         const val EXTRA_PORT_NAME = "port_name"
-        const val EXTRA_DEMO = "demo"
     }
 }

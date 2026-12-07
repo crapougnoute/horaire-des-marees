@@ -17,7 +17,6 @@ import androidx.wear.watchface.complications.datasource.ComplicationDataTimeline
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingTimelineComplicationDataSourceService
 import androidx.wear.watchface.complications.datasource.TimelineEntry
-import com.tidalwatch.R
 import com.tidalwatch.appContainer
 import com.tidalwatch.core.format.TideFormat
 import com.tidalwatch.core.model.Port
@@ -47,7 +46,7 @@ abstract class BaseTideComplicationService : SuspendingTimelineComplicationDataS
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationDataTimeline? {
         val type = request.complicationType
-        val cached = applicationContext.appContainer.cachedForSelectedPort()
+        val cached = applicationContext.appContainer.dataForSelectedPort()
             ?: return ComplicationDataTimeline(NoDataComplicationData(), emptyList())
         val (port, data) = cached
         val now = Instant.now()
@@ -67,9 +66,6 @@ abstract class BaseTideComplicationService : SuspendingTimelineComplicationDataS
 
     protected fun icon(res: Int): MonochromaticImage =
         MonochromaticImage.Builder(Icon.createWithResource(this, res)).build()
-
-    protected fun demoTitle(data: TideDataSet, normal: String): String =
-        if (data.source.isReal) normal else getString(R.string.demo_badge)
 
     protected fun shortText(value: String, title: String, desc: String, iconRes: Int): ShortTextComplicationData =
         ShortTextComplicationData.Builder(text(value), text(desc))

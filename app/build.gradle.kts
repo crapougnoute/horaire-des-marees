@@ -7,15 +7,6 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Clé WorldTides lue depuis local.properties (jamais versionnée) ou la variable d'environnement.
-val localProps = Properties().apply {
-    val f = rootProject.file("local.properties")
-    if (f.exists()) f.inputStream().use { load(it) }
-}
-val worldTidesKey: String = localProps.getProperty("WORLDTIDES_API_KEY")
-    ?: System.getenv("WORLDTIDES_API_KEY")
-    ?: ""
-
 // Signature release optionnelle via keystore.properties (voir README).
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
@@ -32,7 +23,6 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
-        buildConfigField("String", "WORLDTIDES_API_KEY", "\"${worldTidesKey.replace("\"", "")}\"")
     }
 
     signingConfigs {
@@ -67,6 +57,12 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Captures d'écran Roborazzi écrites dans app/screenshots/.
+            it.systemProperty("roborazzi.test.record", "true")
+            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+        }
     }
 }
 
@@ -100,8 +96,8 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.work.runtime.ktx)
 
-    implementation(libs.retrofit)
-    implementation(libs.okhttp)
+    // Installe les profils de démarrage de Compose même hors Play Store (APK installé par adb).
+    implementation(libs.androidx.profileinstaller)
 
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.wear.tooling.preview)
@@ -109,4 +105,10 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.work.testing)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

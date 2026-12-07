@@ -7,9 +7,8 @@ import com.tidalwatch.sync.SyncScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
-class TidalWatchApp : Application() {
+open class TidalWatchApp : Application() {
     lateinit var container: AppContainer
         private set
 
@@ -20,9 +19,7 @@ class TidalWatchApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         NotificationChannels.create(this)
-        appScope.launch {
-            SyncScheduler.schedule(this@TidalWatchApp, container.settings.current().syncHours)
-        }
+        SyncScheduler.schedule(this)
     }
 }
 

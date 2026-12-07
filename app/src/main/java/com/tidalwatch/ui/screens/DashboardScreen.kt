@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.foundation.rotary.rotaryScrollable
 import androidx.wear.compose.material3.Button
@@ -46,25 +47,21 @@ import com.tidalwatch.core.format.TideFormat
 import com.tidalwatch.core.model.TideType
 import com.tidalwatch.core.tide.TideCalculator
 import com.tidalwatch.core.tide.TideTrend
-import com.tidalwatch.ui.components.DemoBadge
 import com.tidalwatch.ui.components.MoonGlyph
-import com.tidalwatch.ui.components.Note
 import com.tidalwatch.ui.components.OceanBackground
 import com.tidalwatch.ui.components.SyncDot
 import com.tidalwatch.ui.components.TidalCard
 import com.tidalwatch.ui.components.TideCurve
-import com.tidalwatch.ui.components.TideRing
+import com.tidalwatch.ui.components.TideClock
 import com.tidalwatch.ui.components.TrendArrow
 import com.tidalwatch.ui.navigation.Routes
 import com.tidalwatch.ui.theme.LocalTidalColors
 import com.tidalwatch.ui.theme.TidalType
 import com.tidalwatch.ui.viewmodel.SyncStatus
 import com.tidalwatch.ui.viewmodel.TideUiState
-import com.tidalwatch.ui.viewmodel.TideViewModel
-import java.time.Duration
 
 /**
- * Tableau de bord : l'essentiel tient dans le premier écran (sans défilement).
+ * Tableau de bord : horloge des marées sur le pourtour, l'essentiel au centre (sans défilement).
  * En tournant la couronne / en glissant vers le haut : courbe du jour puis menu.
  */
 @Composable
@@ -86,7 +83,7 @@ fun DashboardScreen(state: TideUiState?, onNavigate: (String) -> Unit, onRetry: 
                 if (state == null) {
                     Loading()
                 } else {
-                    TideRing(level = state.snapshot?.levelFraction?.toFloat() ?: 0f)
+                    state.snapshot?.let { TideClock(it.previous.type, it.cycleProgress.toFloat(), pmLabel = stringResource(R.string.pm_short), bmLabel = stringResource(R.string.bm_short)) }
                     // Transition douce lors d'un changement de port.
                     AnimatedContent(
                         targetState = state.port.id,
@@ -114,61 +111,52 @@ private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -
     val fmt = remember { TideFormat() }
     val zone = state.port.timeZone
     val snap = state.snapshot
-    val stale = state.load.data?.let { Duration.between(it.fetchedAt, state.now) > TideViewModel.STALE_AFTER } ?: false
+    val small = LocalConfiguration.current.screenWidthDp < 205
+    val dayCoef = remember(state.today, state.load.data) {
+        state.load.data?.let { TideCalculator.dayCoefficient(state.today, zone, it.events) }
+    }
 
     Column(
-        Modifier.fillMaxSize().padding(top = 26.dp, bottom = 14.dp, start = 20.dp, end = 20.dp),
+        Modifier.fillMaxSize().padding(top = if (small) 30.dp else 36.dp, bottom = if (small) 26.dp else 32.dp, start = 26.dp, end = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // En haut : port, localisation, état de synchronisation.
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(
-                Modifier.clickable { onNavigate(Routes.PORTS) }.padding(horizontal = 6.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(12.dp), tint = c.accent)
-                Spacer(Modifier.width(3.dp))
-                Text(
-                    state.port.name, style = TidalType.body, color = c.text, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
-                )
-                Spacer(Modifier.width(5.dp))
-                SyncDot(state.load.status, stale)
-            }
-            when {
-                state.isDemo -> DemoBadge()
-                state.load.status == SyncStatus.OFFLINE || stale -> state.load.data?.let {
-                    Text(
-                        stringResource(R.string.offline_since, fmt.dayShort(it.fetchedAt, zone), fmt.time(it.fetchedAt, zone)),
-                        style = TidalType.caption, color = c.alert, maxLines = 1,
-                    )
-                }
-                else -> Unit
-            }
+        // En haut : port, localisation, état des données.
+        Row(
+            Modifier.clickable { onNavigate(Routes.PORTS) }.padding(horizontal = 6.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(12.dp), tint = c.accent)
+            Spacer(Modifier.width(3.dp))
+            Text(
+                state.port.name, style = TidalType.body, color = c.text, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.width(5.dp))
+            SyncDot(state.load.status)
         }
 
         if (snap == null) {
-            // Aucune donnée couvrant l'instant présent : on explique au lieu d'afficher une valeur fausse.
+            // Aucune donnée pour cet instant : on explique au lieu d'afficher une valeur fausse.
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     errorMessage(state), style = TidalType.body, color = c.text, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 6.dp),
                 )
-                state.load.expiredFetchedAt?.let {
-                    Text(stringResource(R.string.last_update, fmt.dayShort(it, zone), fmt.time(it, zone)), style = TidalType.caption, color = c.textMuted)
-                }
-                Spacer(Modifier.height(6.dp))
-                Button(onClick = onRetry, modifier = Modifier.height(36.dp), colors = ButtonDefaults.filledTonalButtonColors()) {
-                    Text(stringResource(R.string.retry))
+                if (state.load.status == SyncStatus.ERROR && state.port.dataAvailable) {
+                    Spacer(Modifier.height(6.dp))
+                    Button(onClick = onRetry, colors = ButtonDefaults.filledTonalButtonColors()) {
+                        Text(stringResource(R.string.retry))
+                    }
                 }
             }
             Spacer(Modifier.height(1.dp))
         } else {
             val rising = snap.trend == TideTrend.RISING
+            val next = snap.next
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.clickable { onNavigate(Routes.CHART) }.semantics { heading() },
+                modifier = Modifier.clickable { onNavigate(Routes.CHART) }.semantics(mergeDescendants = true) { heading() },
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TrendArrow(rising)
@@ -178,8 +166,7 @@ private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -
                         style = TidalType.label, color = c.accent,
                     )
                 }
-                Text(fmt.height(snap.heightM), style = TidalType.hero, color = c.text)
-                val next = snap.next
+                Text(fmt.height(snap.heightM), style = if (small) TidalType.hero.copy(fontSize = 34.sp) else TidalType.hero, color = c.text)
                 Text(
                     stringResource(if (next.type == TideType.HIGH) R.string.next_high else R.string.next_low) + " " + fmt.time(next.time, zone),
                     style = TidalType.value, color = c.text,
@@ -191,15 +178,15 @@ private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -
                 Modifier.clickable { onNavigate(Routes.MOON) }.padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val coef = if (state.settings.showCoefficients) TideCalculator.dayCoefficient(state.today, zone, state.load.data!!.events) else null
+                val coef = if (state.settings.showCoefficients) dayCoef else null
                 if (coef != null) {
                     Text(stringResource(R.string.coef_value, coef), style = TidalType.caption, color = c.text)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(7.dp))
                 }
-                MoonGlyph(state.moon.elongationDeg, Modifier.size(16.dp), glow = false)
-                val other = if (snap.next.type == TideType.HIGH) snap.nextLow else snap.nextHigh
+                MoonGlyph(state.moon.elongationDeg, Modifier.size(15.dp), glow = false)
+                val other = if (next.type == TideType.HIGH) snap.nextLow else snap.nextHigh
                 if (other != null) {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(7.dp))
                     Text(
                         stringResource(if (other.type == TideType.HIGH) R.string.pm_short else R.string.bm_short) + " " + fmt.time(other.time, zone),
                         style = TidalType.caption, color = c.text,
@@ -214,7 +201,6 @@ private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -
 private fun errorMessage(state: TideUiState): String = when {
     !state.port.dataAvailable -> stringResource(R.string.no_station)
     state.load.status == SyncStatus.LOADING || state.load.refreshing -> stringResource(R.string.loading)
-    state.load.expiredFetchedAt != null -> stringResource(R.string.data_expired)
     else -> errorText(state.load.error)
 }
 
@@ -233,8 +219,9 @@ private fun Below(state: TideUiState, onNavigate: (String) -> Unit) {
             val end = state.today.plusDays(1).atStartOfDay(zone).toInstant()
             TidalCard(onClick = { onNavigate(Routes.CHART) }) {
                 Text(stringResource(R.string.today).uppercase(), style = TidalType.label, color = c.accent)
+                val points = remember(state.today, data) { TideCalculator.curveOn(state.today, zone, data) }
                 TideCurve(
-                    points = TideCalculator.curveOn(state.today, zone, data),
+                    points = points,
                     events = data.events,
                     start = start, end = end, now = state.now, zone = zone,
                     modifier = Modifier.fillMaxWidth().height(86.dp),
@@ -242,7 +229,6 @@ private fun Below(state: TideUiState, onNavigate: (String) -> Unit) {
                     animationKey = state.port.id,
                 )
             }
-            if (state.isDemo) Note(stringResource(R.string.demo_warning), alert = true)
         }
         MenuButton(R.string.menu_chart, R.drawable.ic_chart) { onNavigate(Routes.CHART) }
         MenuButton(R.string.menu_upcoming, R.drawable.ic_list) { onNavigate(Routes.UPCOMING) }

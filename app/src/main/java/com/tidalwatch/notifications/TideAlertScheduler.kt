@@ -24,19 +24,19 @@ object TideAlertScheduler {
         cancelAll(context)
         val s = container.settings.current()
         if (!s.alertHigh && !s.alertLow && !s.alertCoef) return
-        val (port, data) = container.cachedForSelectedPort() ?: return
+        val (port, data) = container.dataForSelectedPort() ?: return
         val config = AlertConfig(
             high = s.alertHigh, highLead = Duration.ofMinutes(s.alertHighLeadMin.toLong()),
             low = s.alertLow, lowLead = Duration.ofMinutes(s.alertLowLeadMin.toLong()),
             coefficient = s.alertCoef && s.showCoefficients, coefThreshold = s.coefThreshold,
         )
         val alerts = AlertPlanner.plan(Instant.now(), data.events, port.timeZone, config)
-        alerts.forEach { schedule(context, it, port.id, port.name, isDemo = !data.source.isReal) }
+        alerts.forEach { schedule(context, it, port.id, port.name) }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putStringSet(KEY_IDS, alerts.map { it.id.toString() }.toSet()).apply()
     }
 
-    private fun schedule(context: Context, a: PlannedAlert, portId: String, portName: String, isDemo: Boolean) {
+    private fun schedule(context: Context, a: PlannedAlert, portId: String, portName: String) {
         val am = context.getSystemService(AlarmManager::class.java)
         val intent = Intent(context, TideAlertReceiver::class.java).apply {
             putExtra(TideAlertReceiver.EXTRA_KIND, a.kind.name)
@@ -45,7 +45,6 @@ object TideAlertScheduler {
             putExtra(TideAlertReceiver.EXTRA_COEF, a.event.coefficient ?: -1)
             putExtra(TideAlertReceiver.EXTRA_PORT_ID, portId)
             putExtra(TideAlertReceiver.EXTRA_PORT_NAME, portName)
-            putExtra(TideAlertReceiver.EXTRA_DEMO, isDemo)
         }
         val pi = PendingIntent.getBroadcast(context, a.id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val at = a.fireAt.toEpochMilli()

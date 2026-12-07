@@ -18,10 +18,10 @@ data class TideEvent(
 /** Hauteur d'eau prédite à un instant donné. */
 data class TideHeight(val time: Instant, val heightM: Double)
 
-/** Origine des données. Le mode démo n'est JAMAIS présenté comme une prédiction réelle. */
-enum class DataSource(val isReal: Boolean) {
-    WORLDTIDES(true),
-    DEMO(false),
+/** Origine des données (prévu pour ajouter d'autres fournisseurs, ex. Shom sous licence). */
+enum class DataSource {
+    /** Calcul harmonique local (constantes ouvertes, sans réseau). */
+    HARMONIC,
 }
 
 /**
@@ -59,7 +59,7 @@ data class TideDataSet(
     val fetchedAt: Instant,
     /** Nom de la station renvoyé par le fournisseur, si connu. */
     val sourceStationName: String? = null,
-    /** Référentiel vertical des hauteurs (ex. "CD" = zéro des cartes). */
+    /** Référentiel vertical des hauteurs (« ZH » = zéro hydrographique). */
     val datum: String? = null,
     /** Mention de copyright à afficher (exigée par certains fournisseurs). */
     val copyright: String? = null,

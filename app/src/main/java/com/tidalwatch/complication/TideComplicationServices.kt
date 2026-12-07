@@ -21,13 +21,13 @@ class HeightComplicationService : BaseTideComplicationService() {
         val icon = if (s.trend == TideTrend.RISING) R.drawable.ic_tide_up else R.drawable.ic_tide_down
         return when (type) {
             ComplicationType.SHORT_TEXT ->
-                shortText(fmt.heightValue(s.heightM) + arrow, demoTitle(data, "m"), desc, icon)
+                shortText(fmt.heightValue(s.heightM) + arrow, "m", desc, icon)
             ComplicationType.LONG_TEXT -> {
                 val next = s.next
                 val nextLabel = getString(if (next.type == TideType.HIGH) R.string.pm_short else R.string.bm_short)
                 longText(
                     "${fmt.height(s.heightM)} $arrow $trendWord",
-                    demoTitle(data, "$nextLabel ${fmt.time(next.time, port.timeZone)} · ${port.name}"),
+                    "$nextLabel ${fmt.time(next.time, port.timeZone)} · ${port.name}",
                     desc, icon,
                 )
             }
@@ -36,7 +36,7 @@ class HeightComplicationService : BaseTideComplicationService() {
                 minOf(s.previous.heightM, s.next.heightM).toFloat(),
                 maxOf(s.previous.heightM, s.next.heightM).toFloat(),
                 fmt.heightValue(s.heightM, 1) + arrow,
-                demoTitle(data, "m"), desc, icon,
+                "m", desc, icon,
             )
             else -> null
         }
@@ -67,10 +67,10 @@ abstract class NextEventComplicationService(private val tideType: TideType) : Ba
         val time = fmt.time(e.time, port.timeZone)
         val desc = getString(longLabelRes) + " " + time
         return when (type) {
-            ComplicationType.SHORT_TEXT -> shortText(time, demoTitle(data, getString(labelRes)), desc, iconRes)
+            ComplicationType.SHORT_TEXT -> shortText(time, getString(labelRes), desc, iconRes)
             ComplicationType.LONG_TEXT -> longText(
                 "${getString(longLabelRes)} $time · ${fmt.height(e.heightM)}",
-                demoTitle(data, port.name), desc, iconRes,
+                port.name, desc, iconRes,
             )
             else -> null
         }
@@ -96,12 +96,12 @@ class CoefficientComplicationService : BaseTideComplicationService() {
         val coef = TideCalculator.dayCoefficient(day, port.timeZone, data.events) ?: return null
         val desc = getString(R.string.cd_coef, coef)
         return when (type) {
-            ComplicationType.SHORT_TEXT -> shortText("$coef", demoTitle(data, getString(R.string.coef_short)), desc, R.drawable.ic_moon)
+            ComplicationType.SHORT_TEXT -> shortText("$coef", getString(R.string.coef_short), desc, R.drawable.ic_moon)
             ComplicationType.LONG_TEXT -> longText(
                 getString(R.string.coef_long, coef, getString(coefLabel(coef))),
-                demoTitle(data, port.name), desc, R.drawable.ic_moon,
+                port.name, desc, R.drawable.ic_moon,
             )
-            ComplicationType.RANGED_VALUE -> ranged(coef.toFloat(), 20f, 120f, "$coef", demoTitle(data, getString(R.string.coef_short)), desc, R.drawable.ic_moon)
+            ComplicationType.RANGED_VALUE -> ranged(coef.toFloat(), 20f, 120f, "$coef", getString(R.string.coef_short), desc, R.drawable.ic_moon)
             else -> null
         }
     }

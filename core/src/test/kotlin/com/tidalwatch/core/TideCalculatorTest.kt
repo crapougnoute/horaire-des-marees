@@ -19,7 +19,7 @@ class TideCalculatorTest {
         low("2026-06-10T14:24:00Z", 1.2),
         high("2026-06-10T20:36:00Z", 5.8, 88),
     )
-    private val data = TideDataSet("brest", DataSource.WORLDTIDES, events, emptyList(), utc("2026-06-10T00:00:00Z"))
+    private val data = TideDataSet("brest", DataSource.HARMONIC, events, emptyList(), utc("2026-06-10T00:00:00Z"))
 
     @Test fun cosineRuleGivesExtremaAndMidpoint() {
         assertEquals(1.0, TideCalculator.cosineBetweenExtrema(utc("2026-06-10T02:00:00Z"), events)!!, 1e-9)

@@ -22,8 +22,6 @@ data class UserSettings(
     val favorites: Set<String> = setOf(PortCatalog.DEFAULT_PORT_ID),
     val darkTheme: Boolean = true,
     val showCoefficients: Boolean = true,
-    val demoMode: Boolean = false,
-    val syncHours: Int = 24,
     val alertHigh: Boolean = false,
     val alertHighLeadMin: Int = 30,
     val alertLow: Boolean = false,
@@ -39,8 +37,6 @@ class SettingsRepository(private val context: Context) {
         val FAVORITES = stringSetPreferencesKey("favorites")
         val DARK = booleanPreferencesKey("dark_theme")
         val SHOW_COEF = booleanPreferencesKey("show_coefficients")
-        val DEMO = booleanPreferencesKey("demo_mode")
-        val SYNC_HOURS = intPreferencesKey("sync_hours")
         val ALERT_HIGH = booleanPreferencesKey("alert_high")
         val ALERT_HIGH_LEAD = intPreferencesKey("alert_high_lead")
         val ALERT_LOW = booleanPreferencesKey("alert_low")
@@ -56,8 +52,6 @@ class SettingsRepository(private val context: Context) {
             favorites = p[K.FAVORITES] ?: d.favorites,
             darkTheme = p[K.DARK] ?: d.darkTheme,
             showCoefficients = p[K.SHOW_COEF] ?: d.showCoefficients,
-            demoMode = p[K.DEMO] ?: d.demoMode,
-            syncHours = p[K.SYNC_HOURS] ?: d.syncHours,
             alertHigh = p[K.ALERT_HIGH] ?: d.alertHigh,
             alertHighLeadMin = p[K.ALERT_HIGH_LEAD] ?: d.alertHighLeadMin,
             alertLow = p[K.ALERT_LOW] ?: d.alertLow,
@@ -78,8 +72,6 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setDarkTheme(v: Boolean) = context.dataStore.edit { it[K.DARK] = v }
     suspend fun setShowCoefficients(v: Boolean) = context.dataStore.edit { it[K.SHOW_COEF] = v }
-    suspend fun setDemoMode(v: Boolean) = context.dataStore.edit { it[K.DEMO] = v }
-    suspend fun setSyncHours(v: Int) = context.dataStore.edit { it[K.SYNC_HOURS] = v }
     suspend fun setAlertHigh(v: Boolean) = context.dataStore.edit { it[K.ALERT_HIGH] = v }
     suspend fun setAlertHighLead(v: Int) = context.dataStore.edit { it[K.ALERT_HIGH_LEAD] = v }
     suspend fun setAlertLow(v: Boolean) = context.dataStore.edit { it[K.ALERT_LOW] = v }

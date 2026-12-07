@@ -123,23 +123,15 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
                 }
 
                 item { SectionLabel(stringResource(R.string.data_section)) }
-                item { CycleButton(stringResource(R.string.sync_frequency), stringResource(R.string.every_hours, s.syncHours), vm::cycleSyncHours) }
-                item {
-                    Toggle(
-                        stringResource(R.string.demo_mode), s.demoMode || !vm.apiKeyConfigured, vm::setDemoMode,
-                        secondary = if (!vm.apiKeyConfigured) stringResource(R.string.demo_forced) else null,
-                        enabled = vm.apiKeyConfigured,
-                    )
-                }
                 item {
                     TidalCard {
                         val data = tide?.load?.data
                         val zone = tide?.port?.timeZone
-                        InfoRow(stringResource(R.string.source), stringResource(if (tide?.isDemo != false) R.string.source_demo else R.string.source_worldtides))
+                        InfoRow(stringResource(R.string.source), stringResource(R.string.source_harmonic))
                         data?.sourceStationName?.let { InfoRow(stringResource(R.string.station), it) }
                         data?.datum?.let { InfoRow(stringResource(R.string.datum), it) }
                         if (data != null && zone != null) {
-                            InfoRow(stringResource(R.string.updated), "${fmt.dayShort(data.fetchedAt, zone)} ${fmt.time(data.fetchedAt, zone)}")
+                            InfoRow(stringResource(R.string.computed), "${fmt.dayShort(data.fetchedAt, zone)} ${fmt.time(data.fetchedAt, zone)}")
                         }
                         data?.copyright?.let { Text(it, style = TidalType.caption, color = c.textMuted) }
                     }

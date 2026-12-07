@@ -35,7 +35,6 @@ import androidx.wear.compose.material3.Text
 import com.tidalwatch.R
 import com.tidalwatch.core.format.TideFormat
 import com.tidalwatch.core.tide.TideCalculator
-import com.tidalwatch.ui.components.DemoBadge
 import com.tidalwatch.ui.components.OceanBackground
 import com.tidalwatch.ui.components.TideCurve
 import com.tidalwatch.ui.theme.LocalTidalColors
@@ -103,7 +102,6 @@ fun ChartScreen(state: TideUiState?) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(state.port.name, style = TidalType.caption, color = c.textMuted, maxLines = 1)
                     if (coef != null) Text(stringResource(R.string.coef_value, coef), style = TidalType.caption, color = c.text)
-                    if (state.isDemo) DemoBadge()
                 }
             }
             TideCurve(

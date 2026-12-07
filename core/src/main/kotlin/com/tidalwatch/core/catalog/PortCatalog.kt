@@ -11,8 +11,8 @@ import kotlin.math.sqrt
 
 /**
  * Ports disponibles. Les coordonnées sont celles des marégraphes / ports de référence ;
- * le fournisseur (WorldTides) choisit la station la plus proche et renvoie son nom,
- * qui est affiché tel quel dans l'application.
+ * les constantes harmoniques viennent du marégraphe le plus proche (voir HarmonicData),
+ * dont le nom est affiché dans les Paramètres.
  */
 object PortCatalog {
     private val PARIS: ZoneId = ZoneId.of("Europe/Paris")

@@ -8,8 +8,9 @@ import java.time.Instant
 
 /**
  * Couche d'accès aux prédictions de marée, indépendante du fournisseur.
- * Pour ajouter un fournisseur (ex. SHOM sous licence), implémenter cette interface
- * et l'enregistrer dans la fabrique de l'application : rien d'autre ne change.
+ * Fournisseur par défaut : [com.tidalwatch.core.harmonic.HarmonicTideProvider] (calcul local).
+ * Pour ajouter un fournisseur (ex. Shom sous licence), implémenter cette interface
+ * et l'enregistrer dans AppContainer : rien d'autre ne change.
  */
 interface TideDataProvider {
     val source: DataSource
@@ -23,11 +24,9 @@ interface TideDataProvider {
 
 /** Erreurs typées, traduites en messages clairs par l'interface. */
 sealed class TideProviderException(message: String, cause: Throwable? = null) : Exception(message, cause) {
-    class MissingApiKey : TideProviderException("Clé API absente")
-    class Network(cause: Throwable) : TideProviderException("Erreur réseau : ${cause.message}", cause)
-    class Http(val code: Int, detail: String?) : TideProviderException("HTTP $code${detail?.let { " : $it" } ?: ""}")
-    class Unauthorized(detail: String?) : TideProviderException("Clé API refusée${detail?.let { " : $it" } ?: ""}")
-    class QuotaExceeded(detail: String?) : TideProviderException("Crédits API épuisés${detail?.let { " : $it" } ?: ""}")
-    class InvalidResponse(detail: String) : TideProviderException("Réponse invalide : $detail")
+    /** Lieu sans station de marée adaptée : on ne fabrique jamais de données. */
     class StationUnavailable(portName: String) : TideProviderException("Aucune station adaptée pour $portName")
+
+    /** Erreur inattendue du fournisseur (calcul, lecture…). */
+    class Unexpected(cause: Throwable) : TideProviderException("Erreur : ${cause.message}", cause)
 }

@@ -19,31 +19,19 @@
     <string name="in_duration">Dans %1$s</string>
     <string name="coef_value">Coef. %1$d</string>
     <string name="coef_short">Coef.</string>
-    <string name="offline_since">Hors ligne · %1$s %2$s</string>
     <string name="last_update">Mise à jour : %1$s %2$s</string>
     <string name="retry">Réessayer</string>
     <string name="today">Aujourd\'hui</string>
     <string name="tomorrow">Demain</string>
     <string name="yesterday">Hier</string>
-    <string name="data_expired">Les prédictions en mémoire sont périmées. Connectez la montre pour les actualiser.</string>
-    <string name="demo_badge">DÉMO</string>
-    <string name="demo_prefix">[DÉMO]</string>
-    <string name="demo_warning">Mode démonstration : courbe fictive, ne pas utiliser pour naviguer ni pêcher.</string>
 
     <!-- États -->
     <string name="status_up_to_date">Données à jour</string>
-    <string name="status_old">Données anciennes</string>
-    <string name="status_offline">Hors ligne, données en mémoire</string>
-    <string name="status_demo">Mode démonstration</string>
     <string name="status_loading">Chargement</string>
     <string name="status_error">Aucune donnée</string>
 
     <!-- Erreurs -->
-    <string name="error_missing_key">Aucune clé API configurée.</string>
-    <string name="error_unauthorized">Clé API refusée par le fournisseur.</string>
-    <string name="error_quota">Crédits API épuisés.</string>
-    <string name="error_network">Pas de connexion et aucune donnée en mémoire.</string>
-    <string name="error_server">Le fournisseur de données ne répond pas correctement.</string>
+    <string name="error_unexpected">Calcul impossible pour ce port.</string>
     <string name="error_no_data">Aucune donnée disponible.</string>
     <string name="no_station">Aucune station de marée adaptée pour ce lieu.</string>
     <string name="no_station_short">Pas de station adaptée</string>
@@ -116,19 +104,14 @@
     <string name="one_hour">1 h</string>
     <string name="coef_threshold_value">Coef. ≥ %1$d</string>
     <string name="data_section">Données</string>
-    <string name="sync_frequency">Synchronisation</string>
-    <string name="every_hours">Toutes les %1$d h</string>
-    <string name="demo_mode">Mode démonstration</string>
-    <string name="demo_forced">Aucune clé API : démo imposée</string>
     <string name="source">Source</string>
-    <string name="source_demo">Démo (fictif)</string>
-    <string name="source_worldtides">WorldTides</string>
+    <string name="source_harmonic">Calcul harmonique</string>
     <string name="station">Station</string>
     <string name="datum">Référence</string>
-    <string name="updated">Mise à jour</string>
+    <string name="computed">Calculé</string>
     <string name="version">Version</string>
-    <string name="source_note">Prédictions WorldTides, hauteurs au-dessus du zéro des cartes (CD). Ce ne sont pas les prédictions officielles du SHOM : ne pas utiliser seules pour la navigation.</string>
-    <string name="coef_note">Coefficients calculés d\'après le marnage à Brest (méthode approchée, écart possible de quelques points avec les coefficients officiels).</string>
+    <string name="source_note">Marées calculées sur la montre, sans Internet ni clé API, à partir des constantes harmoniques TICON-3 (CC BY 4.0) et du niveau moyen SHOM (Licence Ouverte). Hauteurs au-dessus du zéro hydrographique. Écart mesuré à Brest : quelques minutes et centimètres. Ce ne sont pas les annuaires officiels du SHOM : ne pas utiliser seules pour la navigation.</string>
+    <string name="coef_note">Coefficients calculés d\'après le marnage prédit à Brest (écart de ±1 point avec les coefficients officiels lors de nos vérifications).</string>
 
     <!-- Coefficients -->
     <string name="coef_long">Coefficient %1$d · %2$s</string>

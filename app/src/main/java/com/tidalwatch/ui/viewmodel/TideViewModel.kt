@@ -9,7 +9,6 @@ import com.tidalwatch.core.astro.MoonInfo
 import com.tidalwatch.core.astro.SunCalculator
 import com.tidalwatch.core.astro.SunTimes
 import com.tidalwatch.core.catalog.PortCatalog
-import com.tidalwatch.core.model.DataSource
 import com.tidalwatch.core.model.Port
 import com.tidalwatch.core.model.TideDataSet
 import com.tidalwatch.core.provider.TideProviderException
@@ -29,20 +28,15 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
-/** État de fraîcheur des données affiché par l'indicateur de synchronisation. */
+/** État des données affiché par l'indicateur discret du tableau de bord. */
 enum class SyncStatus {
     LOADING,
-    /** Données réelles à jour. */
+    /** Prédictions calculées et à jour. */
     UP_TO_DATE,
-    /** Données réelles du cache ; la dernière actualisation a échoué (hors ligne). */
-    OFFLINE,
-    /** Données fictives du mode démonstration. */
-    DEMO,
-    /** Aucune donnée utilisable. */
+    /** Aucune donnée utilisable (ex. lieu sans station). */
     ERROR,
 }
 
@@ -51,8 +45,6 @@ data class TideLoadState(
     val data: TideDataSet? = null,
     val status: SyncStatus = SyncStatus.LOADING,
     val error: TideProviderException? = null,
-    /** Données expirées conservées uniquement pour afficher la date de dernière actualisation. */
-    val expiredFetchedAt: Instant? = null,
     val refreshing: Boolean = false,
 )
 
@@ -64,10 +56,8 @@ data class TideUiState(
     val snapshot: TideSnapshot?,
     val moon: MoonInfo,
     val sun: SunTimes,
-    val apiKeyConfigured: Boolean,
 ) {
     val port get() = load.port
-    val isDemo get() = load.data?.source == DataSource.DEMO
     val today: LocalDate get() = now.atZone(port.timeZone).toLocalDate()
 }
 
@@ -77,11 +67,15 @@ class TideViewModel(app: Application) : AndroidViewModel(app) {
     private val _load = MutableStateFlow(TideLoadState())
     private var loadJob: Job? = null
 
-    /** Horloge : un tic toutes les 30 s seulement pendant que l'écran est visible. */
+    /**
+     * Horloge : un tic aligné sur chaque minute pleine, seulement pendant que l'écran est visible
+     * (le compte à rebours change à la minute ; inutile de recalculer plus souvent).
+     */
     private val ticker = flow {
         while (true) {
-            emit(Instant.now())
-            delay(30_000)
+            val now = Instant.now()
+            emit(now)
+            delay(60_000 - now.toEpochMilli() % 60_000 + 50)
         }
     }
 
@@ -93,15 +87,14 @@ class TideViewModel(app: Application) : AndroidViewModel(app) {
             snapshot = load.data?.let { TideCalculator.snapshot(now, it) },
             moon = MoonCalculator.info(now),
             sun = SunCalculator.times(now.atZone(load.port.timeZone).toLocalDate(), load.port.latitude, load.port.longitude),
-            apiKeyConfigured = container.apiKeyConfigured,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
-        // Recharge à chaque changement de port ou de source (démo / réelle).
+        // Recharge à chaque changement de port.
         viewModelScope.launch {
             container.settings.settings
-                .distinctUntilChangedBy { it.portId to container.sourceFor(it) }
+                .distinctUntilChangedBy { it.portId }
                 .collect { load(force = false) }
         }
     }
@@ -118,21 +111,10 @@ class TideViewModel(app: Application) : AndroidViewModel(app) {
             }
             val result = container.loadTides(port, force)
             _load.value = when (result) {
-                is TideResult.Fresh -> TideLoadState(port, result.data, statusFor(result.data, null))
-                is TideResult.Cached -> TideLoadState(port, result.data, statusFor(result.data, result.error), result.error)
-                is TideResult.Failure -> TideLoadState(port, null, SyncStatus.ERROR, result.error, result.expired?.fetchedAt)
+                is TideResult.Fresh -> TideLoadState(port, result.data, SyncStatus.UP_TO_DATE)
+                is TideResult.Cached -> TideLoadState(port, result.data, SyncStatus.UP_TO_DATE, result.error)
+                is TideResult.Failure -> TideLoadState(port, null, SyncStatus.ERROR, result.error)
             }
         }
-    }
-
-    private fun statusFor(data: TideDataSet, error: TideProviderException?) = when {
-        !data.source.isReal -> SyncStatus.DEMO
-        error != null -> SyncStatus.OFFLINE
-        else -> SyncStatus.UP_TO_DATE
-    }
-
-    companion object {
-        /** Au-delà, les données réelles sont signalées comme anciennes même sans erreur. */
-        val STALE_AFTER: Duration = Duration.ofHours(36)
     }
 }
