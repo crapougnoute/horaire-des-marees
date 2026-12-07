@@ -29,7 +29,7 @@ class HarmonicTideProvider(private val clock: Clock = Clock.systemUTC()) : TideD
 
     @Synchronized
     private fun predictor(portId: String): HarmonicPredictor? =
-        predictors[portId] ?: HarmonicData.stations[portId]?.let { HarmonicPredictor(it).also { p -> predictors[portId] = p } }
+        predictors[portId] ?: station(portId)?.let { HarmonicPredictor(it).also { p -> predictors[portId] = p } }
 
     override suspend fun fetch(port: Port, from: Instant, span: Duration): TideDataSet = withContext(Dispatchers.Default) {
         if (!port.dataAvailable) throw TideProviderException.StationUnavailable(port.name)
@@ -43,7 +43,7 @@ class HarmonicTideProvider(private val clock: Clock = Clock.systemUTC()) : TideD
             heights = p.series(from, span, Duration.ofMinutes(10)),
             fetchedAt = clock.instant(),
             sourceStationName = stationLabel(port.id),
-            datum = "ZH",
+            datum = datum(port.id),
             copyright = ATTRIBUTION,
         )
     }
@@ -52,12 +52,20 @@ class HarmonicTideProvider(private val clock: Clock = Clock.systemUTC()) : TideD
         private val HALF_DAY: Duration = Duration.ofHours(12)
         const val ATTRIBUTION = "Constantes harmoniques : TICON-3, Hart-Davis, Dettmering & Seitz (2022), " +
             "PANGAEA, doi:10.1594/PANGAEA.951610 (CC BY 4.0). Niveaux moyens : Références Altimétriques " +
-            "Maritimes, Shom (Licence Ouverte 2.0). Calcul de l'application Horaire des Marées, non validé par le Shom."
+            "Maritimes, Shom (Licence Ouverte 2.0). Noms de lieux : GeoNames (CC BY 4.0). Calcul de l'application Horaire des Marées, non validé par le Shom."
 
-        fun hasStation(portId: String): Boolean = portId in HarmonicData.stations
+        private fun station(portId: String): HarmonicStation? =
+            HarmonicData.stations[portId] ?: WorldStations.entries[portId]?.station
+
+        fun hasStation(portId: String): Boolean = portId in HarmonicData.stations || portId in WorldStations.entries
+
+        /** Zéro hydrographique (Shom) en France ; ailleurs, plus basse mer astronomique estimée par le calcul. */
+        fun datum(portId: String): String =
+            if (WorldStations.entries[portId]?.chartDatum == false) "≈ plus basse mer (estimée)" else "ZH"
 
         fun stationLabel(portId: String): String? =
-            HarmonicData.stations[portId]?.let { "${it.ramSite} (marégraphe, mesures ${it.records})" }
+            (HarmonicData.stations[portId] ?: WorldStations.entries[portId]?.station)
+                ?.let { "${it.ramSite} (marégraphe, mesures ${it.records})" }
     }
 }
 
