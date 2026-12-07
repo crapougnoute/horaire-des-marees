@@ -2,7 +2,9 @@
 
 Pour installer l'application, voir le [guide d'installation](INSTALLATION.md).
 
-L'application est écrite en Kotlin avec Jetpack Compose. **Un seul APK** contient l'interface montre (Compose for Wear OS, Material 3 Wear) et l'interface téléphone (Material 3) ; la bonne est choisie au lancement (`MainActivity`, `PackageManager.FEATURE_WATCH`).
+L'application est écrite en Kotlin avec Jetpack Compose. **Mises à jour** : la CI publie `horaire-des-marees.apk` et `version.txt` (numéro de build) dans la release `latest` ; `update/AppUpdater` compare avec `BuildConfig.VERSION_CODE`, télécharge et installe via `PackageInstaller` (confirmation Android). L'APK est signé avec la clé du secret `SIGNING_KEYSTORE` : sans lui, les versions successives ne peuvent pas s'installer l'une sur l'autre. Internet ne sert qu'à cela.
+
+**Un seul APK** contient l'interface montre (Compose for Wear OS, Material 3 Wear) et l'interface téléphone (Material 3) ; la bonne est choisie au lancement (`MainActivity`, `PackageManager.FEATURE_WATCH`).
 
 ## Sources de données
 

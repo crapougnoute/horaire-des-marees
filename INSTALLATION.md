@@ -19,7 +19,7 @@ L'application ne demande ni compte, ni clé, ni connexion Internet pour fonction
 5. Touchez **Ouvrir**. ✅ C'est terminé ! L'application est aussi dans la liste de vos applications.
 
 Pour choisir votre port, touchez le nom du port en haut à droite.
-**Mise à jour** : refaites simplement les étapes 1 à 4 ; vos réglages sont conservés.
+**Mises à jour** : l'application vérifie toute seule s'il existe une nouvelle version. Quand c'est le cas, un bandeau « Mise à jour disponible » apparaît : touchez **Installer la mise à jour**, puis **Mettre à jour** (la première fois, Android demande d'autoriser l'installation : touchez **Autoriser**, activez l'option, puis revenez). Vos réglages sont conservés.
 
 > Pourquoi ces avertissements ? L'application ne vient pas du Play Store. Le téléphone prévient par précaution pour tout fichier installé directement ; c'est normal.
 
@@ -141,9 +141,9 @@ Tapez ensuite :
 
 ## Mettre à jour l'application plus tard
 
-1. Téléchargez à nouveau `horaire-des-marees.apk` (étape 1.4) et remplacez l'ancien fichier.
-2. Sur la montre, réactivez « Débogage ADB » et « Débogage sans fil » si vous les aviez coupés.
-3. Refaites les étapes 3 à 5. Vos réglages, port et favoris sont conservés.
+L'application vérifie toute seule les nouvelles versions et affiche une notification.
+Sur la montre : **Paramètres** de l'application → **Installer la mise à jour**, puis confirmez.
+Si la montre refuse l'installation directe, refaites simplement les étapes 3 à 5 avec le nouveau fichier (étape 1.4). Vos réglages sont conservés.
 
 ---
 

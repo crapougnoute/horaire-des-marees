@@ -13,12 +13,16 @@ import com.tidalwatch.data.local.RoomTideCache
 import com.tidalwatch.data.local.TideDatabase
 import com.tidalwatch.data.prefs.SettingsRepository
 import com.tidalwatch.notifications.TideAlertScheduler
+import com.tidalwatch.update.AppUpdater
 
 /** Injection de dépendances manuelle (pas de framework : démarrage plus rapide sur montre). */
 class AppContainer(private val context: Context) {
     val settings = SettingsRepository(context)
     private val database by lazy { TideDatabase.create(context) }
     val repository by lazy { TideRepository(RoomTideCache(database.tideDao())) }
+
+    /** Mises à jour de l'application depuis GitHub (seul usage d'Internet). */
+    val updater by lazy { AppUpdater(context) }
 
     /** Calcul harmonique local : aucune clé API, aucun réseau. */
     val provider: TideDataProvider by lazy { HarmonicTideProvider() }

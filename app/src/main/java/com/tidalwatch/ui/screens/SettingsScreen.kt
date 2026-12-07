@@ -44,6 +44,10 @@ import com.tidalwatch.ui.theme.LocalTidalColors
 import com.tidalwatch.ui.theme.TidalType
 import com.tidalwatch.ui.viewmodel.SettingsViewModel
 import com.tidalwatch.ui.viewmodel.TideUiState
+import com.tidalwatch.appContainer
+import com.tidalwatch.update.UpdateState
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 
 @Composable
 fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (String) -> Unit) {
@@ -139,6 +143,7 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
                 item { Note(stringResource(R.string.source_note)) }
                 item { Note(stringResource(R.string.coef_note)) }
                 item { TidalCard { InfoRow(stringResource(R.string.version), BuildConfig.VERSION_NAME) } }
+                item { WatchUpdateButton() }
             }
         }
     }
@@ -166,5 +171,36 @@ private fun CycleButton(label: String, value: String, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.filledTonalButtonColors(),
         secondaryLabel = { Text(value) },
+    ) { Text(label) }
+}
+
+/** Mise à jour depuis GitHub, sur la montre. */
+@Composable
+private fun WatchUpdateButton() {
+    val context = LocalContext.current
+    val updater = context.appContainer.updater
+    val st by updater.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val label = when (val u = st) {
+        is UpdateState.Available -> stringResource(R.string.update_install)
+        is UpdateState.Downloading -> stringResource(R.string.update_downloading, u.percent)
+        UpdateState.NeedsPermission -> stringResource(R.string.update_allow)
+        UpdateState.Installing -> stringResource(R.string.update_installing)
+        UpdateState.Failed -> stringResource(R.string.update_failed)
+        UpdateState.UpToDate -> stringResource(R.string.update_up_to_date)
+        UpdateState.Checking -> stringResource(R.string.update_checking)
+        UpdateState.Idle -> stringResource(R.string.update_check)
+    }
+    Button(
+        onClick = {
+            when (st) {
+                is UpdateState.Available, UpdateState.Failed -> scope.launch { updater.downloadAndInstall() }
+                UpdateState.NeedsPermission -> context.startActivity(updater.permissionIntent())
+                UpdateState.Idle, UpdateState.UpToDate -> scope.launch { updater.check(force = true) }
+                else -> Unit
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+        colors = if (st is UpdateState.Available) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
     ) { Text(label) }
 }

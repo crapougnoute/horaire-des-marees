@@ -11,6 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.compose.material3.AppScaffold
@@ -23,6 +25,13 @@ import com.tidalwatch.ui.theme.TidalTheme
 import com.tidalwatch.ui.viewmodel.TideViewModel
 
 class MainActivity : ComponentActivity() {
+
+    override fun onResume() {
+        super.onResume()
+        // Vérifie les mises à jour au plus deux fois par jour (silencieux sans réseau).
+        appContainer.updater.onPermissionReturned()
+        lifecycleScope.launch { appContainer.updater.check() }
+    }
 
     private val tideVm: TideViewModel by viewModels()
     private var ambient by mutableStateOf(false)

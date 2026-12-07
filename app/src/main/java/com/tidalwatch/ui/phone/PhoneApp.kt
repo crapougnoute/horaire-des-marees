@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -86,6 +87,9 @@ import com.tidalwatch.ui.theme.TidalColors
 import com.tidalwatch.ui.viewmodel.PortsViewModel
 import com.tidalwatch.ui.viewmodel.SettingsViewModel
 import com.tidalwatch.ui.viewmodel.TideUiState
+import com.tidalwatch.appContainer
+import com.tidalwatch.update.UpdateState
+import kotlinx.coroutines.launch
 
 /** Thème téléphone : Material 3 « mobile » avec la palette de l'application. */
 @Composable
@@ -128,6 +132,7 @@ fun PhoneHome(state: TideUiState?, settingsVm: SettingsViewModel, portsVm: Ports
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item { Header(state, onPickPort = { pickPort = true }) }
+                item { UpdateBanner(showIdle = false) }
                 if (state != null) {
                     item { HeroCard(state) }
                     if (state.load.data != null) {
@@ -366,6 +371,7 @@ private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
         HorizontalDivider(Modifier.padding(vertical = 10.dp), color = c.grid)
         state?.load?.data?.sourceStationName?.let { InfoLine(stringResource(R.string.station), it) }
         InfoLine(stringResource(R.string.version), BuildConfig.VERSION_NAME)
+        UpdateBanner(showIdle = true)
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.source_note), color = c.textMuted, fontSize = 12.sp)
         Spacer(Modifier.height(4.dp))
@@ -383,6 +389,53 @@ private fun SwitchLine(label: String, checked: Boolean, onChange: (Boolean) -> U
     Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = c.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
         Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = c.accent))
+    }
+}
+
+/**
+ * Mise à jour depuis GitHub : bandeau quand une version est disponible,
+ * bouton « Rechercher » dans les réglages (showIdle).
+ */
+@Composable
+private fun UpdateBanner(showIdle: Boolean) {
+    val c = LocalTidalColors.current
+    val context = LocalContext.current
+    val updater = context.appContainer.updater
+    val st by updater.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val text = when (val u = st) {
+        is UpdateState.Available -> stringResource(R.string.update_available)
+        is UpdateState.Downloading -> stringResource(R.string.update_downloading, u.percent)
+        UpdateState.NeedsPermission -> stringResource(R.string.update_permission)
+        UpdateState.Installing -> stringResource(R.string.update_installing)
+        UpdateState.Failed -> stringResource(R.string.update_failed)
+        UpdateState.UpToDate -> stringResource(R.string.update_up_to_date)
+        UpdateState.Checking -> stringResource(R.string.update_checking)
+        UpdateState.Idle -> null
+    }
+    val action: Pair<String, () -> Unit>? = when (st) {
+        is UpdateState.Available, UpdateState.Failed -> stringResource(R.string.update_install) to { scope.launch { updater.downloadAndInstall() }; Unit }
+        UpdateState.NeedsPermission -> stringResource(R.string.update_allow) to { context.startActivity(updater.permissionIntent()) }
+        UpdateState.Idle, UpdateState.UpToDate -> if (showIdle) stringResource(R.string.update_check) to { scope.launch { updater.check(force = true) }; Unit } else null
+        else -> null
+    }
+    val important = st is UpdateState.Available || st is UpdateState.Downloading || st == UpdateState.NeedsPermission || st == UpdateState.Installing
+    if (!showIdle && !important) return
+    if (showIdle && important) return // déjà affiché en haut de page
+    val body: @Composable ColumnScope.() -> Unit = {
+        if (text != null) Text(text, color = c.text, fontSize = 15.sp)
+        if (action != null) {
+            TextButton(onClick = action.second) { Text(action.first, color = c.accent) }
+        }
+    }
+    if (important) {
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = c.accent.copy(alpha = 0.18f)),
+            modifier = Modifier.fillMaxWidth(),
+        ) { Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), content = body) }
+    } else {
+        Column(Modifier.padding(top = 4.dp), content = body)
     }
 }
 

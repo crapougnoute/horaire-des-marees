@@ -1,7 +1,7 @@
 # 🌊 Horaire des Marées
 
 **Les horaires des marées des côtes françaises, sur votre montre Wear OS et votre téléphone Android.**
-Gratuit, sans publicité, sans compte, et **sans connexion Internet** : tout est calculé sur l'appareil.
+Gratuit, sans publicité, sans compte. Les marées sont **calculées sur l'appareil, sans Internet** ; l'application se **met à jour toute seule** depuis ce dépôt.
 
 ## 📲 Installer l'application
 
@@ -34,6 +34,7 @@ Le fichier à télécharger : [**horaire-des-marees.apk**](https://github.com/cr
 - **Courbe de la journée**, **prochaines marées** sur plusieurs jours, **coefficients**.
 - **Lune et soleil** : phase, prochaines pleine et nouvelle lune, lever et coucher du soleil.
 - **13 ports** de Dunkerque à Bayonne, recherche et favoris.
+- **Mises à jour automatiques** : l'application vérifie ce dépôt et propose la nouvelle version en un appui.
 - Sur la montre : **complications** pour le cadran, **alertes** avant la pleine ou la basse mer, mode ambiant économe.
 
 ## Précision

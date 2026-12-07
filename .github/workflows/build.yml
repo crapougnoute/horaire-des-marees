@@ -28,6 +28,19 @@ jobs:
       - name: Tests unitaires et captures d'écran
         run: ./gradlew --no-configuration-cache :core:test :app:testDebugUnitTest
 
+      # Clé de signature fixe (secret SIGNING_KEYSTORE) : indispensable pour que chaque
+      # nouvelle version s'installe par-dessus la précédente (mise à jour automatique).
+      - name: Clé de signature
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+        run: |
+          if [ -z "$SIGNING_KEYSTORE" ]; then
+            echo "::warning::Secret SIGNING_KEYSTORE absent : APK signé avec une clé de test, les mises à jour automatiques échoueront."
+            exit 0
+          fi
+          echo "$SIGNING_KEYSTORE" | base64 -d > release.jks
+          printf 'storeFile=release.jks\nstorePassword=horaire-des-marees\nkeyAlias=release\nkeyPassword=horaire-des-marees\n' > keystore.properties
+
       - name: Compilation des APK
         run: ./gradlew --no-configuration-cache :app:assembleDebug :app:assembleRelease
 
@@ -61,7 +74,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp app/build/outputs/apk/release/*.apk horaire-des-marees.apk
+          echo "$GITHUB_RUN_NUMBER" > version.txt
           gh release delete latest --cleanup-tag -y || true
-          gh release create latest horaire-des-marees.apk --target "$GITHUB_SHA" \
+          gh release create latest horaire-des-marees.apk version.txt --target "$GITHUB_SHA" \
             --title "Horaire des Marées (dernière version)" \
             --notes "APK release optimisé, construit automatiquement depuis main ($GITHUB_SHA). Aucune clé API : marées calculées sur la montre."

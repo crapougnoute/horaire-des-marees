@@ -21,8 +21,10 @@ android {
         applicationId = "com.tidalwatch"
         minSdk = 30 // Wear OS 3+
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // Numéro de build de la CI : croissant, il permet la mise à jour automatique depuis GitHub.
+        val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "1.$build"
     }
 
     signingConfigs {

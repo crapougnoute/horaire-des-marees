@@ -128,6 +128,20 @@
     <string name="cd_height">Hauteur d\'eau %1$s, marée %2$s</string>
     <string name="cd_coef">Coefficient de marée %1$d</string>
 
+    <!-- Mises à jour -->
+    <string name="update_available">Mise à jour disponible</string>
+    <string name="update_install">Installer la mise à jour</string>
+    <string name="update_downloading">Téléchargement… %1$d %%</string>
+    <string name="update_permission">Autorisez l\'installation d\'applications pour Horaire des Marées, puis revenez ici.</string>
+    <string name="update_allow">Autoriser</string>
+    <string name="update_installing">Confirmez l\'installation…</string>
+    <string name="update_failed">Mise à jour impossible pour l\'instant (réseau ?).</string>
+    <string name="update_check">Rechercher une mise à jour</string>
+    <string name="update_up_to_date">L\'application est à jour</string>
+    <string name="update_checking">Recherche…</string>
+    <string name="channel_updates">Mises à jour</string>
+    <string name="update_notif_text">Touchez pour installer la nouvelle version.</string>
+
     <!-- Notifications -->
     <string name="channel_alerts">Alertes de marée</string>
     <string name="channel_alerts_desc">Rappels avant pleine mer, basse mer et forts coefficients</string>
