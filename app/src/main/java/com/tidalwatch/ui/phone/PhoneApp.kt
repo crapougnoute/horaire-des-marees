@@ -91,6 +91,26 @@ import com.tidalwatch.ui.viewmodel.TideUiState
 import com.tidalwatch.appContainer
 import com.tidalwatch.update.UpdateState
 import kotlinx.coroutines.launch
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.ui.BiasAlignment
+import com.tidalwatch.core.astro.SkyCalculator
+import com.tidalwatch.ui.components.LightTimeline
+import com.tidalwatch.ui.components.bandColor
+import com.tidalwatch.ui.components.bandName
+import com.tidalwatch.ui.components.eventName
+import com.tidalwatch.ui.components.moonRows
+import com.tidalwatch.ui.components.nextEvent
+import com.tidalwatch.ui.components.photoRows
+import com.tidalwatch.ui.components.rememberPhotoInfo
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
 
 /** Thème téléphone : Material 3 « mobile » avec la palette de l'application. */
 @Composable
@@ -114,35 +134,129 @@ fun PhoneTheme(dark: Boolean, reduceMotion: Boolean, content: @Composable () -> 
     }
 }
 
-/** Écran unique du téléphone : marée actuelle, courbe, prochaines marées, lune et soleil, réglages. */
+/** Rubriques du menu (hamburger en haut à gauche). */
+enum class PhonePage(val title: Int, val icon: Int) {
+    HOME(R.string.menu_home, R.drawable.ic_home),
+    TIDES(R.string.menu_tides, R.drawable.ic_wave),
+    PHOTO(R.string.menu_photo, R.drawable.ic_camera),
+    MOON(R.string.menu_moon_only, R.drawable.ic_moon),
+    SETTINGS(R.string.menu_settings, R.drawable.ic_settings),
+}
+
+/** Blocs de l'accueil, dans l'ordre par défaut ; l'utilisateur peut les réordonner. */
+enum class HomeBlock(val title: Int) {
+    TIDE_NOW(R.string.block_tide_now),
+    CHART(R.string.menu_chart),
+    UPCOMING(R.string.menu_upcoming),
+    PHOTO(R.string.menu_photo),
+    MOON(R.string.menu_moon),
+    ;
+
+    companion object {
+        /** Ordre mémorisé, complété par les blocs ajoutés depuis (ids inconnus ignorés). */
+        fun ordered(saved: List<String>): List<HomeBlock> {
+            val known = saved.mapNotNull { id -> entries.firstOrNull { it.name == id } }.distinct()
+            return known + entries.filter { it !in known }
+        }
+    }
+}
+
+/** Téléphone : menu latéral par rubrique, accueil personnalisable. */
 @Composable
-fun PhoneHome(state: TideUiState?, settingsVm: SettingsViewModel, portsVm: PortsViewModel) {
+fun PhoneHome(
+    state: TideUiState?,
+    settingsVm: SettingsViewModel,
+    portsVm: PortsViewModel,
+    startPage: PhonePage = PhonePage.HOME,
+    startWithMenuOpen: Boolean = false,
+) {
     val c = LocalTidalColors.current
     var pickPort by rememberSaveable { mutableStateOf(false) }
+    var page by rememberSaveable { mutableStateOf(startPage) }
+    var organize by rememberSaveable { mutableStateOf(false) }
+    val drawer = rememberDrawerState(if (startWithMenuOpen) DrawerValue.Open else DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val settings by settingsVm.settings.collectAsStateWithLifecycle()
 
-    Scaffold(containerColor = c.backgroundBottom) { insets ->
-        Box(
-            Modifier.fillMaxSize()
-                .background(Brush.verticalGradient(listOf(c.backgroundTop, c.backgroundBottom)))
-                .padding(insets),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            LazyColumn(
-                Modifier.widthIn(max = 600.dp).fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                item { Header(state, onPickPort = { pickPort = true }) }
-                item { UpdateBanner(showIdle = false) }
-                if (state != null) {
-                    item { HeroCard(state) }
-                    if (state.load.data != null) {
-                        item { ChartCard(state) }
-                        item { UpcomingCard(state) }
+    BackHandler(enabled = page != PhonePage.HOME || organize) {
+        if (organize) organize = false else page = PhonePage.HOME
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawer,
+        drawerContent = {
+            ModalDrawerSheet(drawerContainerColor = c.surface) {
+                Text(
+                    stringResource(R.string.app_name), color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(24.dp),
+                )
+                PhonePage.entries.forEach { p ->
+                    DrawerItem(p.title, p.icon, selected = p == page) {
+                        page = p
+                        organize = false
+                        scope.launch { drawer.close() }
                     }
-                    item { MoonSunCard(state) }
                 }
-                item { SettingsCard(state, settingsVm) }
+                HorizontalDivider(Modifier.padding(vertical = 8.dp, horizontal = 24.dp), color = c.grid)
+                DrawerItem(R.string.menu_ports, R.drawable.ic_pin, selected = false) {
+                    pickPort = true
+                    scope.launch { drawer.close() }
+                }
+            }
+        },
+    ) {
+        Scaffold(containerColor = c.backgroundBottom) { insets ->
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(c.backgroundTop, c.backgroundBottom)))
+                    .padding(insets),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
+                    Header(
+                        title = stringResource(page.title),
+                        state = state,
+                        onMenu = { scope.launch { drawer.open() } },
+                        onPickPort = { pickPort = true },
+                    )
+                    LazyColumn(
+                        Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        item { UpdateBanner(showIdle = false) }
+                        when (page) {
+                            PhonePage.HOME -> {
+                                val blocks = HomeBlock.ordered(settings.homeOrder)
+                                if (organize) {
+                                    item { OrganizeCard(blocks, onDone = { organize = false }) { settingsVm.setHomeOrder(it.map(HomeBlock::name)) } }
+                                } else if (state != null) {
+                                    blocks.forEach { b -> item(key = b.name) { HomeBlockContent(b, state) } }
+                                    item {
+                                        TextButton(onClick = { organize = true }, modifier = Modifier.fillMaxWidth()) {
+                                            Icon(painterResource(R.drawable.ic_list), null, Modifier.size(18.dp), tint = c.accent)
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(stringResource(R.string.organize), color = c.accent)
+                                        }
+                                    }
+                                }
+                            }
+                            PhonePage.TIDES -> if (state != null) {
+                                item { HeroCard(state) }
+                                if (state.load.data != null) {
+                                    item { ChartCard(state) }
+                                    item { UpcomingCard(state) }
+                                }
+                            }
+                            PhonePage.PHOTO -> if (state != null) {
+                                item { PhotoDayCard(state) }
+                                item { MoonSunCard(state) }
+                            }
+                            PhonePage.MOON -> if (state != null) item { MoonSunCard(state) }
+                            PhonePage.SETTINGS -> item { SettingsCard(state, settingsVm) }
+                        }
+                    }
+                }
             }
         }
     }
@@ -150,17 +264,162 @@ fun PhoneHome(state: TideUiState?, settingsVm: SettingsViewModel, portsVm: Ports
 }
 
 @Composable
-private fun Header(state: TideUiState?, onPickPort: () -> Unit) {
+private fun HomeBlockContent(b: HomeBlock, state: TideUiState) {
+    when (b) {
+        HomeBlock.TIDE_NOW -> HeroCard(state)
+        HomeBlock.CHART -> if (state.load.data != null) ChartCard(state)
+        HomeBlock.UPCOMING -> if (state.load.data != null) UpcomingCard(state)
+        HomeBlock.PHOTO -> PhotoSummaryCard(state)
+        HomeBlock.MOON -> MoonSunCard(state)
+    }
+}
+
+@Composable
+private fun DrawerItem(label: Int, icon: Int, selected: Boolean, onClick: () -> Unit) {
     val c = LocalTidalColors.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    NavigationDrawerItem(
+        label = { Text(stringResource(label), fontSize = 16.sp) },
+        icon = { Icon(painterResource(icon), null, Modifier.size(22.dp)) },
+        selected = selected,
+        onClick = onClick,
+        colors = NavigationDrawerItemDefaults.colors(
+            selectedContainerColor = c.accent.copy(alpha = 0.2f),
+            unselectedContainerColor = Color.Transparent,
+            selectedTextColor = c.text, unselectedTextColor = c.text,
+            selectedIconColor = c.accent, unselectedIconColor = c.textMuted,
+        ),
+        modifier = Modifier.padding(horizontal = 12.dp),
+    )
+}
+
+/** Mode « Organiser » : flèches pour monter ou descendre chaque bloc (ordre mémorisé). */
+@Composable
+private fun OrganizeCard(blocks: List<HomeBlock>, onDone: () -> Unit, onChange: (List<HomeBlock>) -> Unit) {
+    val c = LocalTidalColors.current
+    fun move(i: Int, delta: Int) {
+        val l = blocks.toMutableList()
+        l.add(i + delta, l.removeAt(i))
+        onChange(l)
+    }
+    PhoneCard {
+        SectionTitle(stringResource(R.string.organize))
+        Text(stringResource(R.string.organize_hint), color = c.textMuted, fontSize = 14.sp)
+        Spacer(Modifier.height(8.dp))
+        blocks.forEachIndexed { i, b ->
+            if (i > 0) HorizontalDivider(color = c.grid)
+            val name = stringResource(b.title)
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(name, color = c.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                IconButton(onClick = { move(i, -1) }, enabled = i > 0) {
+                    Icon(painterResource(R.drawable.ic_arrow_up), stringResource(R.string.move_up, name), tint = if (i > 0) c.accent else c.grid)
+                }
+                IconButton(onClick = { move(i, 1) }, enabled = i < blocks.lastIndex) {
+                    Icon(painterResource(R.drawable.ic_arrow_down), stringResource(R.string.move_down, name), tint = if (i < blocks.lastIndex) c.accent else c.grid)
+                }
+            }
+        }
+        TextButton(onClick = onDone, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.organize_done), color = c.accent) }
+    }
+}
+
+@Composable
+private fun Header(title: String, state: TideUiState?, onMenu: () -> Unit, onPickPort: () -> Unit) {
+    val c = LocalTidalColors.current
+    Row(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onMenu) {
+            Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.open_menu), tint = c.text)
+        }
         Text(
-            stringResource(R.string.app_name), color = c.text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
+            title, color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         TextButton(onClick = onPickPort) {
             Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(16.dp), tint = c.accent)
             Spacer(Modifier.width(4.dp))
-            Text(state?.port?.name ?: "—", color = c.text, fontSize = 16.sp)
+            Text(state?.port?.name ?: "—", color = c.text, fontSize = 16.sp, maxLines = 1)
+        }
+    }
+}
+
+/** Accueil : lumière actuelle, prochain moment photo et heures bleue / dorée du jour. */
+@Composable
+private fun PhotoSummaryCard(state: TideUiState) {
+    val c = LocalTidalColors.current
+    val fmt = remember { TideFormat() }
+    val port = state.port
+    val info = rememberPhotoInfo(port, state.today)
+    val sun = SkyCalculator.sun(state.now, port.latitude, port.longitude)
+    val next = info.nextEvent(state.now)
+    PhoneCard {
+        SectionTitle(stringResource(R.string.menu_photo))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(14.dp).background(bandColor(SkyCalculator.band(sun.altitudeDeg)), RoundedCornerShape(7.dp)))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(bandName(SkyCalculator.band(sun.altitudeDeg))), color = c.text, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+        }
+        if (next != null) {
+            Text(
+                stringResource(R.string.photo_next, stringResource(eventName(next.first)), fmt.time(next.second, port.timeZone)) +
+                    " · " + stringResource(R.string.in_duration, fmt.countdown(Duration.between(state.now, next.second))).lowercase(),
+                color = c.accentBright, fontSize = 15.sp,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        LightTimelineWithHours(state, state.today, now = state.now)
+        Spacer(Modifier.height(6.dp))
+        val keep = setOf(R.string.row_blue_morning, R.string.row_golden_morning, R.string.row_golden_evening, R.string.row_blue_evening)
+        photoRows(info, port, fmt).filter { it.label in keep }.forEach { InfoLine(stringResource(it.label), it.value) }
+    }
+}
+
+/** Page Photo : tous les horaires de lumière d'un jour au choix. */
+@Composable
+private fun PhotoDayCard(state: TideUiState) {
+    val c = LocalTidalColors.current
+    val fmt = remember { TideFormat() }
+    val port = state.port
+    val zone = port.timeZone
+    var offset by rememberSaveable { mutableIntStateOf(0) }
+    val day = state.today.plusDays(offset.toLong())
+    val info = rememberPhotoInfo(port, day)
+    val sun = SkyCalculator.sun(state.now, port.latitude, port.longitude)
+    PhoneCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { offset-- }) {
+                Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.previous_day), tint = c.accent)
+            }
+            Text(
+                when (offset) {
+                    0 -> stringResource(R.string.today)
+                    1 -> stringResource(R.string.tomorrow)
+                    -1 -> stringResource(R.string.yesterday)
+                    else -> fmt.dayLong(day.atStartOfDay(zone).toInstant().plusSeconds(43_200), zone)
+                },
+                color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = { offset++ }) {
+                Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.next_day), tint = c.accent)
+            }
+        }
+        LightTimelineWithHours(state, day, now = if (offset == 0) state.now else null)
+        Spacer(Modifier.height(10.dp))
+        photoRows(info, port, fmt).forEach { InfoLine(stringResource(it.label), it.value, highlight = it.highlight) }
+        if (offset == 0) {
+            HorizontalDivider(Modifier.padding(vertical = 10.dp), color = c.grid)
+            Text(stringResource(R.string.photo_sun_position, fmt.degrees(sun.altitudeDeg), fmt.azimuth(sun.azimuthDeg)), color = c.text, fontSize = 15.sp)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.photo_note), color = c.textMuted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun LightTimelineWithHours(state: TideUiState, day: LocalDate, now: Instant?) {
+    val c = LocalTidalColors.current
+    LightTimeline(state.port, day, now, Modifier.fillMaxWidth().height(22.dp), markerColor = if (c.isDark) Color.White else Brand.Night)
+    Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+        listOf("0 h", "6 h", "12 h", "18 h", "24 h").forEachIndexed { i, h ->
+            Text(h, color = c.textMuted, fontSize = 11.sp, modifier = Modifier.align(BiasAlignment(i / 2f - 1f, 0f)))
         }
     }
 }
@@ -325,20 +584,28 @@ private fun MoonSunCard(state: TideUiState) {
             }
         }
         Spacer(Modifier.height(8.dp))
+        val port = state.port
+        val sky = SkyCalculator.moon(state.now, port.latitude, port.longitude)
+        moonRows(rememberPhotoInfo(port, state.today), port, fmt).forEach { InfoLine(stringResource(it.label), it.value) }
+        InfoLine(stringResource(R.string.moon_age), stringResource(R.string.days_value, fmt.decimal1(moon.ageDays)))
         InfoLine(stringResource(R.string.next_full_moon), fmt.dayShort(moon.nextFullMoon, zone))
+        InfoLine(stringResource(R.string.next_last_quarter), fmt.dayShort(moon.nextLastQuarter, zone))
         InfoLine(stringResource(R.string.next_new_moon), fmt.dayShort(moon.nextNewMoon, zone))
+        InfoLine(stringResource(R.string.next_first_quarter), fmt.dayShort(moon.nextFirstQuarter, zone))
         InfoLine(stringResource(R.string.sunrise), state.sun.sunrise?.let { fmt.time(it, zone) } ?: "—")
         InfoLine(stringResource(R.string.sunset), state.sun.sunset?.let { fmt.time(it, zone) } ?: "—")
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.photo_moon_position, fmt.degrees(sky.altitudeDeg), fmt.azimuth(sky.azimuthDeg)), color = c.textMuted, fontSize = 13.sp)
     }
 }
 
 @Composable
-private fun InfoLine(label: String, value: String) {
+private fun InfoLine(label: String, value: String, highlight: Boolean = false) {
     val c = LocalTidalColors.current
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text(label, color = c.textMuted, fontSize = 15.sp)
         Spacer(Modifier.width(12.dp))
-        Text(value, color = c.text, fontSize = 15.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        Text(value, color = if (highlight) c.accentBright else c.text, fontSize = 15.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
 }
 

@@ -6,5 +6,6 @@ object Routes {
     const val UPCOMING = "upcoming"
     const val PORTS = "ports"
     const val MOON = "moon"
+    const val PHOTO = "photo"
     const val SETTINGS = "settings"
 }

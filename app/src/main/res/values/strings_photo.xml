@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Photo (soleil, lune, lumière), menu du téléphone et organisation de l'accueil. -->
+<resources>
+    <string name="menu_photo">Photo et lumière</string>
+    <string name="menu_home">Accueil</string>
+    <string name="menu_tides">Marées</string>
+    <string name="menu_moon_only">Lune</string>
+    <string name="open_menu">Ouvrir le menu</string>
+
+    <string name="photo_now">Maintenant</string>
+    <string name="photo_next">%1$s à %2$s</string>
+    <string name="photo_sun_position">Soleil : hauteur %1$s, direction %2$s</string>
+    <string name="photo_moon_position">Lune : hauteur %1$s, direction %2$s</string>
+    <string name="photo_today_section">Lumière du jour</string>
+    <string name="photo_moon_section">Lune pour la photo</string>
+    <string name="photo_note">Heure dorée : soleil entre −4° et +6°. Heure bleue : entre −6° et −4°. Nuit noire : soleil sous −18°. Calcul sur l\'appareil, précision ≈ 2 min.</string>
+
+    <string name="band_day">Plein jour</string>
+    <string name="band_golden">Heure dorée</string>
+    <string name="band_blue">Heure bleue</string>
+    <string name="band_nautical">Crépuscule nautique</string>
+    <string name="band_astronomical">Crépuscule astronomique</string>
+    <string name="band_night">Nuit noire</string>
+
+    <string name="event_astro_dawn">Fin de la nuit noire</string>
+    <string name="event_nautical_dawn">Aube nautique</string>
+    <string name="event_blue_morning">Heure bleue du matin</string>
+    <string name="event_golden_morning">Heure dorée du matin</string>
+    <string name="event_sunrise">Lever du soleil</string>
+    <string name="event_golden_morning_end">Fin de l\'heure dorée</string>
+    <string name="event_golden_evening">Heure dorée du soir</string>
+    <string name="event_sunset">Coucher du soleil</string>
+    <string name="event_blue_evening">Heure bleue du soir</string>
+    <string name="event_civil_dusk">Fin de l\'heure bleue</string>
+    <string name="event_nautical_dusk">Crépuscule nautique</string>
+    <string name="event_astro_dusk">Début de la nuit noire</string>
+
+    <string name="row_blue_morning">Heure bleue (matin)</string>
+    <string name="row_golden_morning">Heure dorée (matin)</string>
+    <string name="row_sunrise">Lever du soleil</string>
+    <string name="row_noon">Midi solaire</string>
+    <string name="row_golden_evening">Heure dorée (soir)</string>
+    <string name="row_sunset">Coucher du soleil</string>
+    <string name="row_blue_evening">Heure bleue (soir)</string>
+    <string name="row_astro_dawn">Fin nuit noire</string>
+    <string name="row_nautical_dawn">Aube nautique</string>
+    <string name="row_nautical_dusk">Crép. nautique</string>
+    <string name="row_astro_dusk">Nuit noire dès</string>
+    <string name="row_dark_sky">Ciel noir sans lune</string>
+    <string name="row_moonrise">Lever de lune</string>
+    <string name="row_moonset">Coucher de lune</string>
+
+    <string name="organize">Organiser</string>
+    <string name="organize_done">Terminé</string>
+    <string name="organize_hint">Touchez les flèches pour déplacer les blocs. L\'ordre est mémorisé.</string>
+    <string name="move_up">Monter « %1$s »</string>
+    <string name="move_down">Descendre « %1$s »</string>
+    <string name="block_tide_now">Marée actuelle</string>
+</resources>

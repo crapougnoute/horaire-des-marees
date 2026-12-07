@@ -24,6 +24,8 @@ import com.tidalwatch.ui.components.Note
 import com.tidalwatch.ui.components.OceanBackground
 import com.tidalwatch.ui.components.SectionLabel
 import com.tidalwatch.ui.components.TidalCard
+import com.tidalwatch.ui.components.moonRows
+import com.tidalwatch.ui.components.rememberPhotoInfo
 import com.tidalwatch.ui.theme.LocalTidalColors
 import com.tidalwatch.ui.theme.TidalType
 import com.tidalwatch.ui.viewmodel.TideUiState
@@ -57,6 +59,7 @@ fun MoonScreen(state: TideUiState?) {
                 item {
                     TidalCard {
                         InfoRow(stringResource(R.string.moon_age), stringResource(R.string.days_value, fmt.decimal1(moon.ageDays)))
+                        moonRows(rememberPhotoInfo(state.port, state.today), state.port, fmt).forEach { InfoRow(stringResource(it.label), it.value) }
                         InfoRow(stringResource(R.string.next_full_moon), fmt.dayShort(moon.nextFullMoon, zone), highlight = true)
                         InfoRow(stringResource(R.string.next_new_moon), fmt.dayShort(moon.nextNewMoon, zone))
                         InfoRow(stringResource(R.string.next_first_quarter), fmt.dayShort(moon.nextFirstQuarter, zone))

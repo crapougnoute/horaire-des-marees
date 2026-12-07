@@ -28,6 +28,8 @@ data class UserSettings(
     val alertLowLeadMin: Int = 30,
     val alertCoef: Boolean = false,
     val coefThreshold: Int = 95,
+    /** Ordre des blocs de l'accueil du téléphone (identifiants ; vide = ordre par défaut). */
+    val homeOrder: List<String> = emptyList(),
     val coefAlertHour: Int = 8,
     val alertDaily: Boolean = false,
     val dailyHour: Int = 7,
@@ -47,6 +49,7 @@ class SettingsRepository(private val context: Context) {
         val ALERT_LOW_LEAD = intPreferencesKey("alert_low_lead")
         val ALERT_COEF = booleanPreferencesKey("alert_coef")
         val COEF_THRESHOLD = intPreferencesKey("coef_threshold")
+        val HOME_ORDER = stringPreferencesKey("home_order")
         val COEF_HOUR = intPreferencesKey("coef_alert_hour")
         val DAILY = booleanPreferencesKey("alert_daily")
         val DAILY_HOUR = intPreferencesKey("daily_hour")
@@ -66,6 +69,7 @@ class SettingsRepository(private val context: Context) {
             alertLowLeadMin = p[K.ALERT_LOW_LEAD] ?: d.alertLowLeadMin,
             alertCoef = p[K.ALERT_COEF] ?: d.alertCoef,
             coefThreshold = p[K.COEF_THRESHOLD] ?: d.coefThreshold,
+            homeOrder = p[K.HOME_ORDER]?.split(',')?.filter { it.isNotBlank() } ?: d.homeOrder,
             coefAlertHour = p[K.COEF_HOUR] ?: d.coefAlertHour,
             alertDaily = p[K.DAILY] ?: d.alertDaily,
             dailyHour = p[K.DAILY_HOUR] ?: d.dailyHour,
@@ -89,6 +93,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAlertLow(v: Boolean) = context.dataStore.edit { it[K.ALERT_LOW] = v }
     suspend fun setAlertLowLead(v: Int) = context.dataStore.edit { it[K.ALERT_LOW_LEAD] = v }
     suspend fun setAlertCoef(v: Boolean) = context.dataStore.edit { it[K.ALERT_COEF] = v }
+    suspend fun setHomeOrder(ids: List<String>) = context.dataStore.edit { it[K.HOME_ORDER] = ids.joinToString(",") }
     suspend fun setCoefThreshold(v: Int) = context.dataStore.edit { it[K.COEF_THRESHOLD] = v.coerceIn(40, 120) }
     suspend fun setCoefAlertHour(v: Int) = context.dataStore.edit { it[K.COEF_HOUR] = v.mod(24) }
     suspend fun setAlertDaily(v: Boolean) = context.dataStore.edit { it[K.DAILY] = v }
