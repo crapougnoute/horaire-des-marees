@@ -14,19 +14,33 @@ data class AlertConfig(
     val lowLead: Duration,
     val coefficient: Boolean,
     val coefThreshold: Int,
+    /** Heure (port) de l'alerte « fort coefficient ». */
+    val coefTime: LocalTime = LocalTime.of(8, 0),
+    /** Résumé quotidien des marées à [dailyTime]. */
+    val daily: Boolean = false,
+    val dailyTime: LocalTime = LocalTime.of(7, 0),
+    /** Pas d'alerte PM/BM entre [QUIET_START] et [QUIET_END] (heure du port). */
+    val quietNight: Boolean = false,
 )
 
-enum class AlertKind { HIGH, LOW, COEFFICIENT }
+enum class AlertKind { HIGH, LOW, COEFFICIENT, DAILY }
 
 /** Alerte planifiée. [id] est stable : replanifier ne crée jamais de doublon. */
 data class PlannedAlert(val id: Int, val kind: AlertKind, val fireAt: Instant, val event: TideEvent)
 
 /**
  * Calcule les alertes à programmer sur [horizon]. Une seule alerte « coefficient » par jour,
- * déclenchée à 8 h (heure du port) ou tout de suite si 8 h est passé et la marée encore à venir.
+ * déclenchée à [AlertConfig.coefTime] (heure du port) ou tout de suite si l'heure est passée et la marée encore à venir.
+ * Le résumé quotidien porte sur les marées qui suivent son heure d'envoi ([AlertConfig.dailyTime]).
  */
 object AlertPlanner {
-    private val COEF_ALERT_TIME: LocalTime = LocalTime.of(8, 0)
+    val QUIET_START: LocalTime = LocalTime.of(22, 0)
+    val QUIET_END: LocalTime = LocalTime.of(7, 0)
+
+    fun isQuiet(t: Instant, zone: ZoneId): Boolean {
+        val local = t.atZone(zone).toLocalTime()
+        return !local.isBefore(QUIET_START) || local.isBefore(QUIET_END)
+    }
 
     fun plan(
         now: Instant,
@@ -44,6 +58,7 @@ object AlertPlanner {
                 TideType.LOW -> Triple(config.low, config.lowLead, AlertKind.LOW)
             }
             val fire = e.time.minus(lead)
+            if (config.quietNight && isQuiet(fire, zone)) continue
             if (enabled && fire.isAfter(now)) out += PlannedAlert(id(kind, e.time), kind, fire, e)
         }
         if (config.coefficient) {
@@ -51,10 +66,19 @@ object AlertPlanner {
                 .groupBy { it.time.atZone(zone).toLocalDate() }
                 .forEach { (day, list) ->
                     val best = list.maxBy { it.coefficient!! }
-                    val morning = day.atTime(COEF_ALERT_TIME).atZone(zone).toInstant()
+                    val morning = day.atTime(config.coefTime).atZone(zone).toInstant()
                     val fire = if (morning.isAfter(now)) morning else now.plusSeconds(5)
                     if (fire.isBefore(best.time)) out += PlannedAlert(id(AlertKind.COEFFICIENT, morning), AlertKind.COEFFICIENT, fire, best)
                 }
+        }
+        if (config.daily) {
+            val today = now.atZone(zone).toLocalDate()
+            for (d in 0L..2L) {
+                val fire = today.plusDays(d).atTime(config.dailyTime).atZone(zone).toInstant()
+                if (!fire.isAfter(now) || !fire.isBefore(end)) continue
+                val first = events.firstOrNull { it.time.isAfter(fire) } ?: continue
+                out += PlannedAlert(id(AlertKind.DAILY, fire), AlertKind.DAILY, fire, first)
+            }
         }
         return out.sortedBy { it.fireAt }
     }
