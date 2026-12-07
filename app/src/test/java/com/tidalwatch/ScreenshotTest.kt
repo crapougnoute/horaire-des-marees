@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.Color
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.TimeSource
+import androidx.wear.compose.material3.TimeText
 import androidx.work.Configuration
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -61,7 +63,7 @@ class ScreenshotApp : TidalWatchApp() {
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w227dp-h227dp-small-notlong-round-watch-xhdpi", application = ScreenshotApp::class)
+@Config(sdk = [34], qualifiers = "fr-rFR-w227dp-h227dp-small-notlong-round-watch-xhdpi", application = ScreenshotApp::class)
 class ScreenshotTest {
     private val now = Instant.parse("2026-12-07T09:40:00Z")
 
@@ -84,7 +86,8 @@ class ScreenshotTest {
         captureRoboImage("screenshots/$name.png") {
             TidalTheme(dark = dark, ambient = ambient, reduceMotion = true) {
                 Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black)) {
-                    AppScaffold { content() }
+                    // Heure système figée sur l'instant des prédictions (10:40 à Brest).
+                    AppScaffold(timeText = { TimeText(timeSource = FixedTime) }) { content() }
                 }
             }
         }
@@ -107,4 +110,8 @@ class ScreenshotTest {
         val vm = SettingsViewModel(RuntimeEnvironment.getApplication())
         shot("6_parametres") { SettingsScreen(vm, s, {}) }
     }
+}
+
+private object FixedTime : TimeSource {
+    @Composable override fun currentTime(): String = "10:40"
 }

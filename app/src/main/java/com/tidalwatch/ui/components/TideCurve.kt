@@ -63,11 +63,25 @@ fun TideCurve(
         val totalMs = Duration.between(start, end).toMillis().toFloat()
         val minH = (points.minOf { it.heightM } - 0.3).toFloat()
         val maxH = (points.maxOf { it.heightM } + 0.3).toFloat()
-        val padTop = if (showLabels) 26.dp.toPx() else 4.dp.toPx()
-        val padBottom = if (showLabels) 22.dp.toPx() else 4.dp.toPx()
+        val padTop = if (showLabels) 20.dp.toPx() else 4.dp.toPx()
+        val padBottom = if (showLabels) 20.dp.toPx() else 4.dp.toPx()
         val h = size.height - padTop - padBottom
         fun x(t: Instant) = Duration.between(start, t).toMillis() / totalMs * size.width
         fun y(m: Double) = padTop + h * (1f - ((m.toFloat() - minH) / (maxH - minH)))
+
+        // Étiquettes des extrema sur une ligne (« 15:52 6,3 ») : PM au-dessus, BM en dessous.
+        val visible = events.filter { !it.time.isBefore(start) && !it.time.isAfter(end) }
+        val gap = 3.dp.toPx()
+        val labels = if (!showLabels) emptyList() else visible.map { e ->
+            val t1 = measurer.measure(fmt.time(e.time, zone), labelStyle)
+            val t2 = measurer.measure(fmt.heightValue(e.heightM, 1), mutedStyle)
+            val w = t1.size.width + gap + t2.size.width
+            val left = (x(e.time) - w / 2).coerceIn(0f, size.width - w)
+            Triple(e, left, Pair(t1, t2))
+        }
+        val lowRanges = labels.filter { it.first.type == TideType.LOW }.map { (_, left, t) ->
+            left..(left + t.first.size.width + gap + t.second.size.width)
+        }
 
         if (showHourTicks) {
             var t = start.atZone(zone).withMinute(0).withSecond(0).withNano(0)
@@ -75,8 +89,11 @@ fun TideCurve(
                 if (t.hour % 6 == 0 && !t.toInstant().isBefore(start)) {
                     val px = x(t.toInstant())
                     drawLine(c.grid, Offset(px, padTop), Offset(px, size.height - padBottom), 1.dp.toPx())
+                    // Minuit tombe sur les bords (coupés par l'écran rond) ; pas d'heure sous une étiquette de BM.
                     val txt = measurer.measure("%02d h".format(t.hour), mutedStyle)
-                    drawText(txt, topLeft = Offset((px - txt.size.width / 2).coerceIn(0f, size.width - txt.size.width), size.height - padBottom + 6.dp.toPx()))
+                    val tx = px - txt.size.width / 2
+                    val free = lowRanges.none { r -> tx < r.endInclusive + gap && tx + txt.size.width > r.start - gap }
+                    if (t.hour != 0 && free) drawText(txt, topLeft = Offset(tx, size.height - padBottom + 4.dp.toPx()))
                 }
                 t = t.plusHours(1)
             }
@@ -106,19 +123,17 @@ fun TideCurve(
         }
 
         // Extrema : point + heure + hauteur.
-        events.filter { !it.time.isBefore(start) && !it.time.isAfter(end) }.forEach { e ->
+        visible.forEach { e ->
             val p = Offset(x(e.time), y(e.heightM))
             drawCircle(c.backgroundBottom, 4.5.dp.toPx(), p)
             drawCircle(if (e.type == TideType.HIGH) c.accentBright else c.textMuted, 3.dp.toPx(), p)
-            if (showLabels) {
-                val t1 = measurer.measure(fmt.time(e.time, zone), labelStyle)
-                val t2 = measurer.measure(fmt.heightValue(e.heightM, 1), mutedStyle)
-                val above = e.type == TideType.HIGH
-                val bx = (p.x - t1.size.width / 2).coerceIn(0f, size.width - t1.size.width)
-                val by = if (above) p.y - t1.size.height - t2.size.height - 4.dp.toPx() else p.y + 6.dp.toPx()
-                drawText(t1, topLeft = Offset(bx, by))
-                drawText(t2, topLeft = Offset((p.x - t2.size.width / 2).coerceIn(0f, size.width - t2.size.width), by + t1.size.height))
-            }
+        }
+        labels.forEach { (e, left, t) ->
+            val (t1, t2) = t
+            val py = y(e.heightM)
+            val top = if (e.type == TideType.HIGH) py - t1.size.height - 5.dp.toPx() else py + 5.dp.toPx()
+            drawText(t1, topLeft = Offset(left, top))
+            drawText(t2, topLeft = Offset(left + t1.size.width + gap, top + (t1.size.height - t2.size.height) / 2f))
         }
 
         // Position actuelle.
