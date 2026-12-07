@@ -5,6 +5,8 @@ Application de prévision des marées pour montres **Wear OS** (Kotlin, Jetpack 
 
 > ⚠️ Ce ne sont pas les annuaires officiels du SHOM (voir [précision](#précision-mesurée)). Ne les utilisez pas seules pour la navigation.
 
+**📲 Installer sur sa montre (débutant) : [guide pas à pas](INSTALLATION.md).**
+
 **Télécharger l'APK** : [dernière version](https://github.com/crapougnoute/tidal-watch/releases/tag/latest) (APK release optimisé, construit automatiquement à chaque modification).
 
 | | | |
