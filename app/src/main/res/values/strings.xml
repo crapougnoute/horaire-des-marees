@@ -103,6 +103,16 @@
     <string name="minutes_value">%1$d min</string>
     <string name="one_hour">1 h</string>
     <string name="coef_threshold_value">Coef. ≥ %1$d</string>
+    <string name="before_hours">%1$d h avant</string>
+    <string name="at_tide_time">À l\'heure de la marée</string>
+    <string name="alert_coef_threshold">Seuil du coefficient</string>
+    <string name="alert_hour">Heure de l\'alerte</string>
+    <string name="hour_value">%1$d h</string>
+    <string name="alert_daily">Résumé des marées du jour</string>
+    <string name="alert_daily_hour">Heure du résumé</string>
+    <string name="quiet_night">Silence la nuit</string>
+    <string name="quiet_night_desc">Aucune alerte de pleine ou basse mer entre 22 h et 7 h</string>
+    <string name="alerts_note">Les alertes suivent le port principal. Touchez une valeur pour la changer.</string>
     <string name="data_section">Données</string>
     <string name="source">Source</string>
     <string name="source_harmonic">Calcul harmonique</string>
@@ -128,6 +138,13 @@
     <string name="cd_height">Hauteur d\'eau %1$s, marée %2$s</string>
     <string name="cd_coef">Coefficient de marée %1$d</string>
 
+    <!-- Widgets du téléphone -->
+    <string name="widget_now_name">Marée maintenant</string>
+    <string name="widget_now_desc">Hauteur d\'eau, tendance et prochaines marées</string>
+    <string name="widget_curve_name">Courbe des marées</string>
+    <string name="widget_curve_desc">Courbe sur 24 h avec l\'heure actuelle</string>
+    <string name="widget_no_data">Ouvrez l\'application pour charger les marées</string>
+
     <!-- Mises à jour -->
     <string name="update_available">Mise à jour disponible</string>
     <string name="update_install">Installer la mise à jour</string>
@@ -147,6 +164,9 @@
     <string name="channel_alerts_desc">Rappels avant pleine mer, basse mer et forts coefficients</string>
     <string name="alert_high_title">Pleine mer à %1$s</string>
     <string name="alert_low_title">Basse mer à %1$s</string>
+    <string name="alert_high_now">C\'est la pleine mer (%1$s)</string>
+    <string name="alert_low_now">C\'est la basse mer (%1$s)</string>
+    <string name="alert_daily_title">Marées du jour · %1$s</string>
     <string name="alert_coef_title">Coefficient %1$d aujourd\'hui</string>
     <string name="alert_text">%1$s · %2$s</string>
     <string name="alert_coef_text">%1$s · pleine mer %2$s · %3$s</string>

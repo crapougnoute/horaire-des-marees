@@ -77,6 +77,7 @@ import com.tidalwatch.ui.components.MoonGlyph
 import com.tidalwatch.ui.components.TideClock
 import com.tidalwatch.ui.components.TideCurve
 import com.tidalwatch.ui.screens.errorText
+import com.tidalwatch.ui.screens.leadText
 import com.tidalwatch.ui.screens.phaseName
 import com.tidalwatch.ui.theme.Brand
 import com.tidalwatch.ui.theme.DarkTidalColors
@@ -633,9 +634,30 @@ private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
         SectionTitle(stringResource(R.string.menu_settings))
         SwitchLine(stringResource(R.string.dark_theme), s.darkTheme, vm::setDarkTheme)
         SwitchLine(stringResource(R.string.show_coefficients), s.showCoefficients, vm::setShowCoefficients)
-        SwitchLine(stringResource(R.string.alert_high) + " (" + stringResource(R.string.before_minutes, s.alertHighLeadMin) + ")", s.alertHigh) { alert(vm::setAlertHigh, it) }
-        SwitchLine(stringResource(R.string.alert_low) + " (" + stringResource(R.string.before_minutes, s.alertLowLeadMin) + ")", s.alertLow) { alert(vm::setAlertLow, it) }
-        SwitchLine(stringResource(R.string.alert_coef) + " (" + stringResource(R.string.coef_threshold_value, s.coefThreshold) + ")", s.alertCoef) { alert(vm::setAlertCoef, it) }
+        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = c.grid)
+        SectionTitle(stringResource(R.string.alerts))
+        SwitchLine(stringResource(R.string.alert_high), s.alertHigh) { alert(vm::setAlertHigh, it) }
+        if (s.alertHigh) ChoiceLine(stringResource(R.string.alert_lead), leadText(s.alertHighLeadMin), vm::cycleHighLead)
+        SwitchLine(stringResource(R.string.alert_low), s.alertLow) { alert(vm::setAlertLow, it) }
+        if (s.alertLow) ChoiceLine(stringResource(R.string.alert_lead), leadText(s.alertLowLeadMin), vm::cycleLowLead)
+        if (s.showCoefficients) {
+            SwitchLine(stringResource(R.string.alert_coef), s.alertCoef) { alert(vm::setAlertCoef, it) }
+            if (s.alertCoef) {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.alert_coef_threshold), color = c.textMuted, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.changeCoefThreshold(-5) }) { Text("−", color = c.accent, fontSize = 20.sp) }
+                    Text("${s.coefThreshold}", color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    TextButton(onClick = { vm.changeCoefThreshold(5) }) { Text("+", color = c.accent, fontSize = 20.sp) }
+                }
+                ChoiceLine(stringResource(R.string.alert_hour), stringResource(R.string.hour_value, s.coefAlertHour), vm::cycleCoefHour)
+            }
+        }
+        SwitchLine(stringResource(R.string.alert_daily), s.alertDaily) { alert(vm::setAlertDaily, it) }
+        if (s.alertDaily) ChoiceLine(stringResource(R.string.alert_daily_hour), stringResource(R.string.hour_value, s.dailyHour), vm::cycleDailyHour)
+        SwitchLine(stringResource(R.string.quiet_night), s.quietNight, vm::setQuietNight)
+        if (s.quietNight) Text(stringResource(R.string.quiet_night_desc), color = c.textMuted, fontSize = 13.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.alerts_note), color = c.textMuted, fontSize = 12.sp)
         HorizontalDivider(Modifier.padding(vertical = 10.dp), color = c.grid)
         state?.load?.data?.sourceStationName?.let { InfoLine(stringResource(R.string.station), it) }
         InfoLine(stringResource(R.string.version), BuildConfig.VERSION_NAME)
@@ -648,6 +670,17 @@ private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.last_update, fmt.dayShort(d.fetchedAt, state.port.timeZone), fmt.time(d.fetchedAt, state.port.timeZone)), color = c.textMuted, fontSize = 12.sp)
         }
+    }
+}
+
+/** Réglage à valeurs prédéfinies : un appui passe à la valeur suivante. */
+@Composable
+private fun ChoiceLine(label: String, value: String, onClick: () -> Unit) {
+    val c = LocalTidalColors.current
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = c.textMuted, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(value, color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(18.dp), tint = c.accent)
     }
 }
 
