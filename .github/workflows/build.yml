@@ -33,7 +33,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: tidal-watch-apk
+          name: horaire-des-marees-apk
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
@@ -60,8 +60,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/release/*.apk tidal-watch.apk
+          cp app/build/outputs/apk/release/*.apk horaire-des-marees.apk
           gh release delete latest --cleanup-tag -y || true
-          gh release create latest tidal-watch.apk --target "$GITHUB_SHA" \
-            --title "Marées (dernière version)" \
+          gh release create latest horaire-des-marees.apk --target "$GITHUB_SHA" \
+            --title "Horaire des Marées (dernière version)" \
             --notes "APK release optimisé, construit automatiquement depuis main ($GITHUB_SHA). Aucune clé API : marées calculées sur la montre."

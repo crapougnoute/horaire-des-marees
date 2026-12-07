@@ -1,19 +1,24 @@
 package com.tidalwatch.ui
 
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.PowerManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.compose.material3.AppScaffold
 import com.tidalwatch.appContainer
 import com.tidalwatch.data.prefs.UserSettings
 import com.tidalwatch.ui.navigation.TidalNavHost
+import com.tidalwatch.ui.phone.PhoneHome
+import com.tidalwatch.ui.phone.PhoneTheme
 import com.tidalwatch.ui.theme.TidalTheme
 import com.tidalwatch.ui.viewmodel.TideViewModel
 
@@ -36,14 +41,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lifecycle.addObserver(ambientObserver)
+        // Même APK sur montre et téléphone : interface Wear OS ou interface mobile.
+        val isWatch = packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
+        if (isWatch) lifecycle.addObserver(ambientObserver) else enableEdgeToEdge()
         val power = getSystemService(PowerManager::class.java)
 
         setContent {
             val settings by appContainer.settings.settings.collectAsStateWithLifecycle(initialValue = UserSettings())
-            TidalTheme(dark = settings.darkTheme, ambient = ambient, reduceMotion = power.isPowerSaveMode) {
-                AppScaffold {
-                    TidalNavHost(tideVm)
+            if (isWatch) {
+                TidalTheme(dark = settings.darkTheme, ambient = ambient, reduceMotion = power.isPowerSaveMode) {
+                    AppScaffold {
+                        TidalNavHost(tideVm)
+                    }
+                }
+            } else {
+                PhoneTheme(dark = settings.darkTheme, reduceMotion = power.isPowerSaveMode) {
+                    PhoneHome(tideVm.state.collectAsStateWithLifecycle().value, viewModel(), viewModel())
                 }
             }
         }

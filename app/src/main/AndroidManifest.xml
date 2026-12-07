@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-feature android:name="android.hardware.type.watch" />
+    <!-- Un seul APK pour la montre et le téléphone : l'interface est choisie au lancement. -->
+    <uses-feature android:name="android.hardware.type.watch" android:required="false" />
     <!-- GPS facultatif : l'app fonctionne sans. -->
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />

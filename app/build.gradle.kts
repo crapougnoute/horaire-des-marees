@@ -86,6 +86,8 @@ dependencies {
     implementation(libs.wear.compose.material3)
     implementation(libs.wear.compose.foundation)
     implementation(libs.wear.compose.navigation)
+    // Interface téléphone (même APK) : Material 3 « mobile ».
+    implementation(libs.compose.material3)
     implementation(libs.androidx.wear)
     implementation(libs.androidx.wear.input)
     implementation(libs.wear.complications.data.source.ktx)

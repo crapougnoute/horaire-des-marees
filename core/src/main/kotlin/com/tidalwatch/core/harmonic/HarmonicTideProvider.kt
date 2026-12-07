@@ -52,7 +52,7 @@ class HarmonicTideProvider(private val clock: Clock = Clock.systemUTC()) : TideD
         private val HALF_DAY: Duration = Duration.ofHours(12)
         const val ATTRIBUTION = "Constantes harmoniques : TICON-3, Hart-Davis, Dettmering & Seitz (2022), " +
             "PANGAEA, doi:10.1594/PANGAEA.951610 (CC BY 4.0). Niveaux moyens : Références Altimétriques " +
-            "Maritimes, Shom (Licence Ouverte 2.0). Calcul de l'application Marées, non validé par le Shom."
+            "Maritimes, Shom (Licence Ouverte 2.0). Calcul de l'application Horaire des Marées, non validé par le Shom."
 
         fun hasStation(portId: String): Boolean = portId in HarmonicData.stations
 

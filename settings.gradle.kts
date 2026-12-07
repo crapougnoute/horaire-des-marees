@@ -13,7 +13,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TidalWatch"
+rootProject.name = "HoraireDesMarees"
 
 // :core = logique métier pure Kotlin (testable sur JVM), :app = application Wear OS.
 include(":core")

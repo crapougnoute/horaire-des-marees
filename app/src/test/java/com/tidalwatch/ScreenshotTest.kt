@@ -24,6 +24,8 @@ import com.tidalwatch.core.harmonic.HarmonicTideProvider
 import com.tidalwatch.core.repository.TideRepository
 import com.tidalwatch.core.tide.TideCalculator
 import com.tidalwatch.data.prefs.UserSettings
+import com.tidalwatch.ui.phone.PhoneHome
+import com.tidalwatch.ui.phone.PhoneTheme
 import com.tidalwatch.ui.screens.ChartScreen
 import com.tidalwatch.ui.screens.DashboardScreen
 import com.tidalwatch.ui.screens.MoonScreen
@@ -65,9 +67,9 @@ class ScreenshotApp : TidalWatchApp() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "fr-rFR-w227dp-h227dp-small-notlong-round-watch-xhdpi", application = ScreenshotApp::class)
 class ScreenshotTest {
-    private val now = Instant.parse("2026-12-07T09:40:00Z")
+    internal val now = Instant.parse("2026-12-07T09:40:00Z")
 
-    private fun state(): TideUiState {
+    internal fun state(): TideUiState {
         val port = PortCatalog.require("brest")
         val data = runBlocking {
             HarmonicTideProvider(Clock.fixed(now, ZoneOffset.UTC)).fetch(port, TideRepository.fetchStart(now, port), TideRepository.FETCH_SPAN)
@@ -114,4 +116,27 @@ class ScreenshotTest {
 
 private object FixedTime : TimeSource {
     @Composable override fun currentTime(): String = "10:40"
+}
+
+/** Interface téléphone (même APK), sur un écran de smartphone 411 × 891 dp. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "fr-rFR-w411dp-h891dp-normal-long-notround-port-xxhdpi", application = ScreenshotApp::class)
+class PhoneScreenshotTest {
+    private fun shot(name: String, dark: Boolean) {
+        val s = ScreenshotTest().state()
+        val app = RuntimeEnvironment.getApplication()
+        val settingsVm = SettingsViewModel(app)
+        val portsVm = PortsViewModel(app)
+        captureRoboImage("screenshots/$name.png") {
+            PhoneTheme(dark = dark, reduceMotion = true) { PhoneHome(s, settingsVm, portsVm) }
+        }
+    }
+
+    @Test fun phone() = shot("7_telephone", dark = true)
+    @Test fun phoneLight() = shot("7b_telephone_clair", dark = false)
+
+    // Page entière (écran très haut) pour voir toutes les sections d'un coup.
+    @Config(qualifiers = "fr-rFR-w411dp-h2400dp-normal-long-notround-port-xxhdpi")
+    @Test fun phoneFull() = shot("7c_telephone_page_entiere", dark = true)
 }

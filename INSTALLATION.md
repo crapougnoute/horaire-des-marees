@@ -1,14 +1,38 @@
-# Installer Marées sur sa montre — guide pas à pas
+# Installer Horaire des Marées — guide pas à pas
 
-Ce guide est fait pour quelqu'un qui n'a jamais fait ça. Comptez **15 minutes** la première fois.
+Ce guide est fait pour quelqu'un qui n'a jamais fait ça.
+L'application ne demande ni compte, ni clé, ni connexion Internet pour fonctionner.
+
+- 📱 [Sur un téléphone Android](#-sur-un-téléphone-android-2-minutes) : 2 minutes, rien d'autre à installer.
+- ⌚ [Sur une montre Wear OS](#-sur-une-montre-wear-os-15-minutes) : 15 minutes, avec un ordinateur.
+
+---
+
+## 📱 Sur un téléphone Android (2 minutes)
+
+1. Sur le téléphone, ouvrez ce lien : 👉 **[horaire-des-marees.apk](https://github.com/crapougnoute/tidal-watch/releases/latest/download/horaire-des-marees.apk)**
+   Le téléchargement commence. Si le téléphone avertit que « ce type de fichier peut être dangereux », touchez **Télécharger quand même**.
+2. Quand le téléchargement est terminé, touchez la notification (ou ouvrez l'application **Fichiers** → **Téléchargements**) puis touchez **horaire-des-marees.apk**.
+3. La première fois, le téléphone indique que l'installation d'applications inconnues est bloquée :
+   touchez **Paramètres**, activez **Autoriser cette source**, puis revenez en arrière.
+4. Touchez **Installer**. Si Google Play Protect affiche un message (application inconnue), touchez **Installer quand même**.
+5. Touchez **Ouvrir**. ✅ C'est terminé ! L'application est aussi dans la liste de vos applications.
+
+Pour choisir votre port, touchez le nom du port en haut à droite.
+**Mise à jour** : refaites simplement les étapes 1 à 4 ; vos réglages sont conservés.
+
+> Pourquoi ces avertissements ? L'application ne vient pas du Play Store. Le téléphone prévient par précaution pour tout fichier installé directement ; c'est normal.
+
+---
+
+# ⌚ Sur une montre Wear OS (15 minutes)
+
 Vous n'avez rien à programmer : vous allez seulement copier-coller 3 commandes.
 
 **Il vous faut :**
 - une montre **Wear OS** (Samsung Galaxy Watch 4 ou plus récente, Google Pixel Watch, TicWatch, Oppo, Xiaomi Watch 2…) ;
 - un **ordinateur Windows** (ou Mac, voir à la fin) ;
 - le **même réseau Wi-Fi** pour la montre et l'ordinateur (celui de la maison, par exemple).
-
-> L'application ne demande ni compte, ni clé, ni connexion Internet pour fonctionner.
 
 ---
 
@@ -18,12 +42,11 @@ Vous n'avez rien à programmer : vous allez seulement copier-coller 3 commandes.
 2. Téléchargez **l'outil d'installation de Google** (gratuit, officiel) :
    👉 https://dl.google.com/android/repository/platform-tools-latest-windows.zip
 3. Ouvrez le fichier téléchargé (`platform-tools-latest-windows.zip`), puis faites glisser le dossier **`platform-tools`** qu'il contient dans votre dossier **`montre`**.
-4. Téléchargez **l'application Marées** :
-   👉 https://github.com/crapougnoute/tidal-watch/releases/tag/latest
-   Cliquez sur **`tidal-watch.apk`** dans la partie « Assets ».
-5. Déplacez **`tidal-watch.apk`** à l'intérieur du dossier **`montre\platform-tools`**.
+4. Téléchargez **l'application Horaire des Marées** :
+   👉 [horaire-des-marees.apk](https://github.com/crapougnoute/tidal-watch/releases/latest/download/horaire-des-marees.apk)
+5. Déplacez **`horaire-des-marees.apk`** à l'intérieur du dossier **`montre\platform-tools`**.
 
-✅ Le dossier `montre\platform-tools` contient maintenant, entre autres, `adb.exe` **et** `tidal-watch.apk`.
+✅ Le dossier `montre\platform-tools` contient maintenant, entre autres, `adb.exe` **et** `horaire-des-marees.apk`.
 
 ---
 
@@ -84,19 +107,19 @@ Attendez 5 secondes, puis tapez :
 Tapez ensuite :
 
 ```
-.\adb.exe install -r tidal-watch.apk
+.\adb.exe install -r horaire-des-marees.apk
 ```
 
 ✅ Après quelques secondes, le mot **`Success`** s'affiche. **C'est installé !**
 
 ---
 
-## Étape 6 — Utiliser Marées
+## Étape 6 — Utiliser Horaire des Marées
 
-- Appuyez sur le bouton de la montre pour voir la liste des applications et ouvrez **Marées**.
+- Appuyez sur le bouton de la montre pour voir la liste des applications et ouvrez **Horaire des Marées**.
 - Choisissez votre port : touchez le nom du port en haut de l'écran.
-- **Mettre la marée sur le cadran** : appui long sur le cadran → **Personnaliser** → touchez un emplacement → **Marées** → choisissez « hauteur », « prochaine pleine mer », « prochaine basse mer » ou « coefficient ».
-- **Alertes exactes à la minute** (facultatif) : Paramètres de la montre → Applications → Marées → autorisez « Alarmes et rappels ».
+- **Mettre la marée sur le cadran** : appui long sur le cadran → **Personnaliser** → touchez un emplacement → **Horaire des Marées** → choisissez « hauteur », « prochaine pleine mer », « prochaine basse mer » ou « coefficient ».
+- **Alertes exactes à la minute** (facultatif) : Paramètres de la montre → Applications → Horaire des Marées → autorisez « Alarmes et rappels ».
 
 **Conseil batterie :** une fois l'installation terminée, vous pouvez désactiver « Débogage ADB » dans les Options pour les développeurs. L'application reste installée.
 
@@ -106,11 +129,11 @@ Tapez ensuite :
 
 | Ce qui s'affiche | Que faire |
 |---|---|
-| `more than one device/emulator` | Tapez `.\adb.exe devices`. Si une ligne affiche `offline`, tapez `.\adb.exe disconnect` puis recommencez l'étape 5. Sinon, copiez le nom de la ligne qui finit par `device` et tapez : `.\adb.exe -s NOM_COPIÉ install -r tidal-watch.apk` |
+| `more than one device/emulator` | Tapez `.\adb.exe devices`. Si une ligne affiche `offline`, tapez `.\adb.exe disconnect` puis recommencez l'étape 5. Sinon, copiez le nom de la ligne qui finit par `device` et tapez : `.\adb.exe -s NOM_COPIÉ install -r horaire-des-marees.apk` |
 | `offline` dans la liste | Même solution que ci-dessus. Ne tapez **pas** `adb connect` avec l'adresse d'association : elle sert uniquement à l'étape 4. |
 | `failed to pair` ou code refusé | Le code change à chaque fois : sur la montre, retouchez « Associer un nouvel appareil » et recommencez l'étape 4 avec la **nouvelle** adresse et le **nouveau** code. |
 | `adb.exe n'est pas reconnu…` | La fenêtre n'est pas ouverte dans le bon dossier : refaites l'étape 3 depuis le dossier `platform-tools`. |
-| `No such file` / `tidal-watch.apk` introuvable | Le fichier `tidal-watch.apk` n'est pas dans le dossier `platform-tools` : déplacez-le (étape 1.5). |
+| `No such file` / `horaire-des-marees.apk` introuvable | Le fichier `horaire-des-marees.apk` n'est pas dans le dossier `platform-tools` : déplacez-le (étape 1.5). |
 | Rien n'apparaît dans `adb devices` | Vérifiez que la montre et l'ordinateur sont sur le **même Wi-Fi**, que le « Débogage sans fil » est toujours activé, puis recommencez l'étape 4. |
 | Ça ne marche toujours pas | Redémarrez la montre, puis recommencez à partir de l'étape 2 (point 7). |
 
@@ -118,7 +141,7 @@ Tapez ensuite :
 
 ## Mettre à jour l'application plus tard
 
-1. Téléchargez à nouveau `tidal-watch.apk` (étape 1.4) et remplacez l'ancien fichier.
+1. Téléchargez à nouveau `horaire-des-marees.apk` (étape 1.4) et remplacez l'ancien fichier.
 2. Sur la montre, réactivez « Débogage ADB » et « Débogage sans fil » si vous les aviez coupés.
 3. Refaites les étapes 3 à 5. Vos réglages, port et favoris sont conservés.
 
