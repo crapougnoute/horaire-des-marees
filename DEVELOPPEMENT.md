@@ -108,7 +108,7 @@ Couverts : validation contre l'annuaire officiel de Brest (heures, hauteurs, coe
 ## Limites connues
 
 - Prédictions calculées ≠ annuaires officiels SHOM (écarts mesurés ci-dessus) ; pas d'effet de la météo (surcote, vent, pression).
-- Liste de ports limitée aux marégraphes disposant de constantes ; étendre `PortCatalog` et relancer `tools/generate_harmonics.py` pour en ajouter.
+- Monde entier : environ 2 200 marégraphes TICON-3 dans `core/src/main/resources/tides/world.tsv.gz`, générés par `tools/generate_world.py` (données brutes de la branche `tide-data`). Nom = lieu GeoNames le plus proche (CC BY 4.0), fuseau horaire = celui de ce lieu. En France, les sites de la RAM du Shom gardent leur nom officiel et le zéro hydrographique ; ailleurs, les hauteurs sont au-dessus de la plus basse mer astronomique estimée (minimum prédit sur un an). Coefficient seulement sur la façade Atlantique / Manche / mer du Nord française. Aucune station n'est inventée : un lieu sans marégraphe n'apparaît pas.
 - Recherche texte via le clavier/la dictée de la montre (pas de champ de saisie inline sur Wear OS).
 
 **Attribution** : constantes harmoniques TICON-3 © Hart-Davis, Dettmering & Seitz, CC BY 4.0 ; niveaux moyens © SHOM, Licence Ouverte 2.0.

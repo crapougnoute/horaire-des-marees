@@ -22,7 +22,8 @@ class PortCatalogTest {
 
     @Test fun nearestSkipsPortsWithoutData() {
         val (port, km) = PortCatalog.nearest(47.2184, -1.5536) // centre de Nantes
-        assertEquals("saint-nazaire", port.id)
-        assertTrue(km in 40.0..60.0)
+        assertEquals("Nantes (Chantenay)", port.name) // vrai marégraphe (Shom), pas la fiche « Nantes » sans données
+        assertTrue(port.dataAvailable)
+        assertTrue(km < 10)
     }
 }
