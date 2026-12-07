@@ -35,9 +35,20 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun setAlertCoef(v: Boolean) = edit(true) { setAlertCoef(v) }
 
     /** Délais proposés : 30 min ou 1 h (bascule). */
-    fun cycleHighLead() = edit(true) { setAlertHighLead(if (settings.value.alertHighLeadMin == 30) 60 else 30) }
-    fun cycleLowLead() = edit(true) { setAlertLowLead(if (settings.value.alertLowLeadMin == 30) 60 else 30) }
-    fun changeCoefThreshold(delta: Int) = edit(true) { setCoefThreshold(settings.value.coefThreshold + delta) }
+    fun cycleHighLead() {
+        val next = if (settings.value.alertHighLeadMin == 30) 60 else 30
+        edit(true) { setAlertHighLead(next) }
+    }
+
+    fun cycleLowLead() {
+        val next = if (settings.value.alertLowLeadMin == 30) 60 else 30
+        edit(true) { setAlertLowLead(next) }
+    }
+
+    fun changeCoefThreshold(delta: Int) {
+        val next = settings.value.coefThreshold + delta
+        edit(true) { setCoefThreshold(next) }
+    }
 
     /** Fréquences autorisées : 6, 12, 24 ou 48 h (WorkManager impose 15 min minimum ; on reste sobre). */
     fun cycleSyncHours() {

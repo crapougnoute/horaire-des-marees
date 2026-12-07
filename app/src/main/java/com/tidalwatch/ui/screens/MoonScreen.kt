@@ -69,7 +69,7 @@ fun MoonScreen(state: TideUiState?) {
                         InfoRow(stringResource(R.string.sunrise), state.sun.sunrise?.let { fmt.time(it, zone) } ?: "—")
                         InfoRow(stringResource(R.string.sunset), state.sun.sunset?.let { fmt.time(it, zone) } ?: "—")
                         state.sun.daylight?.let {
-                            InfoRow(stringResource(R.string.daylight), stringResource(R.string.hours_minutes, it.toHours(), it.toMinutesPart()))
+                            InfoRow(stringResource(R.string.daylight), stringResource(R.string.hours_minutes, it.toHours(), it.toMinutes() % 60))
                         }
                     }
                 }
