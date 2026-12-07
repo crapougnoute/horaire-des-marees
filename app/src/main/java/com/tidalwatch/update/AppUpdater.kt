@@ -135,7 +135,7 @@ class AppUpdater(private val context: Context) {
     private fun get(url: String) = open(url).inputStream
 
     companion object {
-        const val BASE = "https://github.com/crapougnoute/tidal-watch/releases/latest/download"
+        const val BASE = "https://github.com/crapougnoute/horaire-des-marees/releases/latest/download"
         private const val CHECK_INTERVAL_MS = 12 * 3600 * 1000L
     }
 }

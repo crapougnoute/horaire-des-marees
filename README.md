@@ -10,7 +10,7 @@ Gratuit, sans publicité, sans compte. Les marées sont **calculées sur l'appar
 - **Téléphone Android** : téléchargez le fichier et touchez-le pour l'installer (2 minutes).
 - **Montre Wear OS** : installation depuis un ordinateur, expliquée étape par étape (15 minutes).
 
-Le fichier à télécharger : [**horaire-des-marees.apk**](https://github.com/crapougnoute/tidal-watch/releases/latest/download/horaire-des-marees.apk) (toujours la dernière version).
+Le fichier à télécharger : [**horaire-des-marees.apk**](https://github.com/crapougnoute/horaire-des-marees/releases/latest/download/horaire-des-marees.apk) (toujours la dernière version).
 
 ## Aperçu
 
@@ -18,14 +18,14 @@ Le fichier à télécharger : [**horaire-des-marees.apk**](https://github.com/cr
 
 | | | |
 |---|---|---|
-| ![Tableau de bord](https://raw.githubusercontent.com/crapougnoute/tidal-watch/screenshots/1_tableau_de_bord.png) | ![Courbe](https://raw.githubusercontent.com/crapougnoute/tidal-watch/screenshots/2_courbe.png) | ![Prochaines marées](https://raw.githubusercontent.com/crapougnoute/tidal-watch/screenshots/3_prochaines_marees.png) |
-| ![Lune et soleil](https://raw.githubusercontent.com/crapougnoute/tidal-watch/screenshots/4_lune_soleil.png) | ![Ports](https://raw.githubusercontent.com/crapougnoute/tidal-watch/screenshots/5_ports.png) | ![Mode ambiant](https://raw.githubusercontent.com/crapougnoute/tidal-watch/screenshots/1c_mode_ambiant.png) |
+| ![Tableau de bord](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/1_tableau_de_bord.png) | ![Courbe](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/2_courbe.png) | ![Prochaines marées](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/3_prochaines_marees.png) |
+| ![Lune et soleil](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/4_lune_soleil.png) | ![Ports](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/5_ports.png) | ![Mode ambiant](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/1c_mode_ambiant.png) |
 
 **Téléphone**
 
 | | |
 |---|---|
-| ![Téléphone](https://raw.githubusercontent.com/crapougnoute/tidal-watch/screenshots/7_telephone.png) | ![Téléphone, thème clair](https://raw.githubusercontent.com/crapougnoute/tidal-watch/screenshots/7b_telephone_clair.png) |
+| ![Téléphone](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/7_telephone.png) | ![Téléphone, thème clair](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/7b_telephone_clair.png) |
 
 ## Ce que fait l'application
 

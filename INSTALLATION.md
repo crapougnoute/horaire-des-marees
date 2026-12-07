@@ -10,7 +10,7 @@ L'application ne demande ni compte, ni clé, ni connexion Internet pour fonction
 
 ## 📱 Sur un téléphone Android (2 minutes)
 
-1. Sur le téléphone, ouvrez ce lien : 👉 **[horaire-des-marees.apk](https://github.com/crapougnoute/tidal-watch/releases/latest/download/horaire-des-marees.apk)**
+1. Sur le téléphone, ouvrez ce lien : 👉 **[horaire-des-marees.apk](https://github.com/crapougnoute/horaire-des-marees/releases/latest/download/horaire-des-marees.apk)**
    Le téléchargement commence. Si le téléphone avertit que « ce type de fichier peut être dangereux », touchez **Télécharger quand même**.
 2. Quand le téléchargement est terminé, touchez la notification (ou ouvrez l'application **Fichiers** → **Téléchargements**) puis touchez **horaire-des-marees.apk**.
 3. La première fois, le téléphone indique que l'installation d'applications inconnues est bloquée :
@@ -43,7 +43,7 @@ Vous n'avez rien à programmer : vous allez seulement copier-coller 3 commandes.
    👉 https://dl.google.com/android/repository/platform-tools-latest-windows.zip
 3. Ouvrez le fichier téléchargé (`platform-tools-latest-windows.zip`), puis faites glisser le dossier **`platform-tools`** qu'il contient dans votre dossier **`montre`**.
 4. Téléchargez **l'application Horaire des Marées** :
-   👉 [horaire-des-marees.apk](https://github.com/crapougnoute/tidal-watch/releases/latest/download/horaire-des-marees.apk)
+   👉 [horaire-des-marees.apk](https://github.com/crapougnoute/horaire-des-marees/releases/latest/download/horaire-des-marees.apk)
 5. Déplacez **`horaire-des-marees.apk`** à l'intérieur du dossier **`montre\platform-tools`**.
 
 ✅ Le dossier `montre\platform-tools` contient maintenant, entre autres, `adb.exe` **et** `horaire-des-marees.apk`.

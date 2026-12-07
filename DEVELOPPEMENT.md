@@ -40,8 +40,8 @@ Les autres ports utilisent les constantes de leur propre marégraphe (même mét
 Prérequis : Android Studio (Ladybug ou plus récent) avec le SDK Android 36, ou JDK 17 + SDK en ligne de commande.
 
 ```bash
-git clone https://github.com/crapougnoute/tidal-watch.git
-cd tidal-watch
+git clone https://github.com/crapougnoute/horaire-des-marees.git
+cd horaire-des-marees
 ./gradlew :app:assembleDebug        # APK : app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:assembleRelease      # APK optimisé (R8), signé avec la clé debug par défaut
 ```
@@ -56,7 +56,7 @@ keyAlias=...
 keyPassword=...
 ```
 
-**APK sans rien compiler** : [release « latest »](https://github.com/crapougnoute/tidal-watch/releases/tag/latest). Installez de préférence l'APK **release** : il est optimisé par R8 et nettement plus fluide que l'APK debug.
+**APK sans rien compiler** : [release « latest »](https://github.com/crapougnoute/horaire-des-marees/releases/tag/latest). Installez de préférence l'APK **release** : il est optimisé par R8 et nettement plus fluide que l'APK debug.
 
 ## Architecture
 
