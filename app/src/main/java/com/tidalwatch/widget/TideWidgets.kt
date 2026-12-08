@@ -202,6 +202,7 @@ object TideWidgets {
     fun RemoteViews.rows(context: Context, rows: List<WidgetRow>, options: Bundle?, reservedDp: Int) {
         removeAllViews(R.id.rows)
         val compact = isCompact(options)
+        val hDp = sizeDp(options, 250, 180).second
         val max = ((hDp - reservedDp) / (if (compact) 20 else 22)).coerceAtLeast(1)
         rows.take(max).forEach { r ->
             val row = RemoteViews(context.packageName, R.layout.widget_row)
