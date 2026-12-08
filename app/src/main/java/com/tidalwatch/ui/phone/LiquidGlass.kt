@@ -319,7 +319,7 @@ val LightGlassColors = TidalColors(
 )
 
 /** Teinte du verre flottant (barre d'onglets, boutons) : légère, pour laisser passer la scène. */
-val TidalColors.glassTint: Color get() = if (isDark) Color(0xFF101A2A).copy(alpha = 0.32f) else Color.White.copy(alpha = 0.42f)
+val TidalColors.glassTint: Color get() = if (isDark) Color(0xFF101A2A).copy(alpha = 0.38f) else Color.White.copy(alpha = 0.58f)
 
 /** Remplissage des cartes de contenu (matériau « standard », sous la couche de navigation). */
 val TidalColors.cardFill: Color get() = if (isDark) Color.White.copy(alpha = 0.075f) else Color.White.copy(alpha = 0.62f)

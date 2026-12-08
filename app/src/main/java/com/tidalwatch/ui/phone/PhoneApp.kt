@@ -435,7 +435,7 @@ private fun GlassTabBar(page: PhonePage, onSelect: (PhonePage) -> Unit, backdrop
     BoxWithConstraints(
         modifier.widthIn(max = 520.dp).fillMaxWidth().height(64.dp)
             .shadow(20.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.35f))
-            .liquidGlass(backdrop, 32.dp, c.glassTint)
+            .liquidGlass(backdrop, 32.dp, c.glassTint, blur = 7.dp) // flou plus fort : libellés lisibles sur du texte
             .selectableGroup(),
     ) {
         val tabW = maxWidth / tabs.size
