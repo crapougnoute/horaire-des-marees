@@ -105,7 +105,7 @@ object TideWidgets {
     val all: List<BaseTideWidget> by lazy {
         listOf(
             TideNowWidget(), TideCurveWidget(), TideClockWidget(), NextTidesWidget(), CoefficientsWidget(),
-            PhotoLightWidget(), NightSkyWidget(), MoonWidget(), SunWidget(),
+            PhotoLightWidget(), NightSkyWidget(), MoonWidget(), SunWidget(), CountdownWidget(), WeekTidesWidget(),
         )
     }
 
@@ -505,6 +505,48 @@ class SunWidget : BaseTideWidget() {
             WidgetRow(ctx.getString(R.string.row_sunset), t(set) + (day.sunsetAzimuthDeg?.let { " · " + fmt.azimuth(it) } ?: "")),
             WidgetRow(ctx.getString(R.string.row_golden_evening), "${t(day[PhotoEvent.GOLDEN_EVENING_START])} → ${t(day[PhotoEvent.BLUE_EVENING_START])}", true),
         ), options, 96)
+        true
+    }
+}
+
+/** Compte à rebours jusqu'à la prochaine marée (petit widget), avec le coefficient du jour. */
+class CountdownWidget : BaseTideWidget() {
+    override val layout = R.layout.widget_now
+    override val page = PhonePage.TIDES
+    override fun fill(v: RemoteViews, ctx: Context, d: WidgetData, options: Bundle?): Boolean = with(TideWidgets) {
+        val s = d.snapshot ?: return false
+        v.setTextViewText(R.id.port, d.port.name)
+        v.setTextViewText(R.id.height, fmt.countdown(s.timeToNext()))
+        v.setTextViewText(R.id.trend, ctx.getString(R.string.widget_before, label(ctx, s.next.type), fmt.time(s.next.time, d.zone)))
+        v.setTextViewText(R.id.next, fmt.height(s.heightM) + if (s.trend == TideTrend.RISING) " ↑" else " ↓")
+        val coef = if (d.showCoef) TideCalculator.dayCoefficient(d.today, d.zone, d.data.events) else null
+        v.setTextViewText(R.id.other, coef?.let { ctx.getString(R.string.coef_value, it) } ?: "")
+        true
+    }
+}
+
+/** Les pleines mers des 7 prochains jours (heures et coefficients) : pour prévoir sa semaine. */
+class WeekTidesWidget : BaseTideWidget() {
+    override val layout = R.layout.widget_tides
+    override val page = PhonePage.TIDES
+    override fun fill(v: RemoteViews, ctx: Context, d: WidgetData, options: Bundle?): Boolean = with(TideWidgets) {
+        v.setTextViewText(R.id.port, d.port.name)
+        v.fitHero(options)
+        v.setTextViewText(R.id.big, ctx.getString(R.string.widget_week_name))
+        v.setTextViewText(R.id.sub, ctx.getString(R.string.widget_week_sub, label(ctx, TideType.HIGH)))
+        val rows = (0L..6L).mapNotNull { i ->
+            val day = d.today.plusDays(i)
+            val highs = TideCalculator.eventsOn(day, d.zone, d.data.events).filter { it.type == TideType.HIGH }
+            if (highs.isEmpty()) return@mapNotNull null
+            val coef = if (d.showCoef) TideCalculator.dayCoefficient(day, d.zone, d.data.events) else null
+            WidgetRow(
+                dayLabel(ctx, d, day.atStartOfDay(d.zone).toInstant().plusSeconds(43_200)),
+                highs.joinToString(" · ") { fmt.time(it.time, d.zone) } + (coef?.let { "  ($it)" } ?: ""),
+                coef != null && coef >= 95,
+            )
+        }
+        if (rows.isEmpty()) return false
+        v.rows(ctx, rows, options, 96)
         true
     }
 }

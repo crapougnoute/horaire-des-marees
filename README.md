@@ -44,13 +44,16 @@ Le fichier à télécharger : [**horaire-des-marees.apk**](https://github.com/cr
 - **Environ 2 200 ports dans le monde** (France détaillée), recherche par ville ou pays, port le plus proche, favoris.
 - **Photo et lumière** : heure bleue, heure dorée, crépuscules, nuit noire, ciel noir sans lune, directions du soleil et de la lune.
 - **Lune et soleil** : phase dessinée, lever et coucher, prochaines phases, course du soleil.
-- **Accueil personnalisable** (téléphone) : ajoutez, retirez et réordonnez les blocs pour n'afficher que ce que vous voulez.
-- **9 widgets** pour l'écran d'accueil du téléphone : marée maintenant, courbe 24 h, horloge des marées, prochaines marées,
-  coefficients, heure bleue et dorée, nuit noire, lune, soleil. Un appui ouvre la bonne rubrique.
-- **Alertes personnalisables** : pleine mer, basse mer (à l'heure ou jusqu'à 2 h avant), fort coefficient (seuil et heure au choix), résumé quotidien, silence la nuit.
+- **Téléphone** : barre d'onglets en bas (Accueil, Marées, Photo, Lune, Réglages), **calendrier** pour voir n'importe quel jour de n'importe quelle année.
+- **Accueil personnalisable** (Réglages › Organiser l'accueil) : ajoutez, retirez et réordonnez les blocs par **glisser-déposer**.
+- **11 widgets** pour l'écran d'accueil du téléphone : marée maintenant, compte à rebours, courbe 24 h, horloge des marées, prochaines marées,
+  semaine des marées, coefficients, heure bleue et dorée, nuit noire, lune, soleil. Un appui ouvre la bonne rubrique.
+- **Alertes personnalisables** : pleine mer, basse mer (délai réglable à la minute, jusqu'à 6 h avant), fort coefficient (seuil et heure au choix), résumé quotidien, silence la nuit.
 - Sur la montre : **7 complications** pour le cadran (hauteur, prochaine PM, prochaine BM, coefficient, lune, soleil, moment photo), mode ambiant économe.
 - **Interface fluide** : animations douces, transitions, ombres ; coupées automatiquement en mode économie d'énergie.
-- **100 % hors ligne, sans clé API** : tout est calculé sur l'appareil. Internet ne sert qu'aux **mises à jour automatiques**.
+- **Fonctionne hors ligne, sans clé API** : marées calculées sur l'appareil. Internet sert aux **mises à jour automatiques**
+  et à **synchroniser les levers / couchers du soleil et de la lune** (MET Norway, gratuit) ; ces heures sont gardées
+  sur le téléphone pour l'usage hors ligne, et recalculées sur l'appareil si elles n'ont jamais été téléchargées.
 
 ## Précision
 
@@ -63,4 +66,5 @@ Vérifiées contre l'annuaire officiel de Brest : **6 minutes et 7 cm d'écart a
 
 Compilation, architecture, sources de données et tests : voir la [documentation technique](DEVELOPPEMENT.md).
 
-**Crédits** : constantes harmoniques TICON-3 © Hart-Davis, Dettmering & Seitz, CC BY 4.0 ; niveaux moyens © SHOM, Licence Ouverte 2.0.
+**Crédits** : constantes harmoniques TICON-3 © Hart-Davis, Dettmering & Seitz, CC BY 4.0 ; niveaux moyens © SHOM, Licence Ouverte 2.0 ;
+levers et couchers en ligne : MET Norway (api.met.no), CC BY 4.0.

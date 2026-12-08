@@ -4,6 +4,26 @@ Chaque version publiée devient une [release GitHub](https://github.com/crapougn
 La section du haut décrit la prochaine version : elle est publiée automatiquement à la fusion dans `main`
 (numéro de version = numéro de build, « 1.N »). Une nouvelle section = une nouvelle release.
 
+## Nouvelle interface téléphone : onglets en bas, calendrier, lune synchronisée (8 décembre 2026)
+
+**Navigation repensée** : le menu en haut à gauche est remplacé par une **barre d'onglets en bas de l'écran**
+(Accueil, Marées, Photo, Lune, Réglages), comme sur iPhone. Chaque onglet garde sa position ; toucher l'onglet
+ouvert remonte en haut ; transitions glissées entre onglets et vers les sous-pages.
+- **Port** : pastille en haut à droite (et carte dans Réglages). Le choix s'ouvre en panneau depuis le bas, avec
+  recherche, **port le plus proche** et **favoris**.
+- **Calendrier** : touchez la date au-dessus de la courbe ou des horaires photo pour choisir **n'importe quel jour,
+  n'importe quelle année**. Bouton « Revenir à aujourd'hui ».
+- **Alertes réglables à la minute près** : un appui sur un délai ou une heure ouvre une fenêtre de réglage
+  (curseur, − / +, raccourcis). Délais jusqu'à 6 h avant la marée.
+- **Organiser l'accueil** : désormais dans **Réglages**, avec **glisser-déposer** (poignée ou appui long).
+- **Lever et coucher du soleil et de la lune synchronisés en ligne** (institut météorologique norvégien, sans clé) :
+  téléchargés pour 10 jours, gardés sur le téléphone, utilisés hors ligne et resynchronisés dès le retour du réseau.
+  Sans Internet et sans données téléchargées, le calcul sur l'appareil prend le relais.
+- **2 nouveaux widgets** (11 au total) : **Compte à rebours** jusqu'à la prochaine marée, **Semaine des marées**
+  (pleines mers et coefficients sur 7 jours). Les widgets Lune, Soleil et Nuit noire utilisent les heures synchronisées.
+- Réglages regroupés en cartes (Port, Affichage, Alertes, À propos), en-tête avec la date et grand titre, petites
+  cases « coefficient / lune / marée suivante » sous l'horloge, animations d'appui sur les éléments touchables.
+
 ## Widgets plus lisibles sur petite taille (8 décembre 2026)
 
 - Widgets étroits (2 colonnes) : textes ajustés pour ne plus être tronqués (Lune, Soleil, Coefficients…).

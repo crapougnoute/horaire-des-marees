@@ -45,6 +45,12 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun cycleCoefHour() { val v = nextHour(settings.value.coefAlertHour); edit(true) { setCoefAlertHour(v) } }
     fun cycleDailyHour() { val v = nextHour(settings.value.dailyHour); edit(true) { setDailyHour(v) } }
 
+    /** Valeurs choisies librement dans la fenêtre de réglage (téléphone). */
+    fun setHighLead(min: Int) = edit(true) { setAlertHighLead(min.coerceIn(0, MAX_LEAD)) }
+    fun setLowLead(min: Int) = edit(true) { setAlertLowLead(min.coerceIn(0, MAX_LEAD)) }
+    fun setCoefHour(h: Int) = edit(true) { setCoefAlertHour(h) }
+    fun setDailyHour(h: Int) = edit(true) { setDailyHour(h) }
+
     fun changeCoefThreshold(delta: Int) {
         val next = settings.value.coefThreshold + delta
         edit(true) { setCoefThreshold(next) }
@@ -52,6 +58,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         val LEADS = listOf(0, 15, 30, 60, 120)
+        const val MAX_LEAD = 360
         val HOURS = listOf(6, 7, 8, 9, 12, 18, 20)
         fun nextLead(cur: Int) = LEADS.firstOrNull { it > cur } ?: LEADS.first()
         fun nextHour(cur: Int) = HOURS.firstOrNull { it > cur } ?: HOURS.first()

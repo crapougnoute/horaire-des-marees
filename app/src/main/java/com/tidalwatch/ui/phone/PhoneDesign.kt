@@ -38,6 +38,12 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -168,12 +174,31 @@ internal fun RowScope.StatTile(label: String, value: String, valueColor: Color =
     }
 }
 
+/** Léger enfoncement (ressort) pendant l'appui sur un élément touchable. Coupé en mode économie d'énergie. */
+@Composable
+internal fun Modifier.pressScale(pressedScale: Float = 0.97f): Modifier {
+    if (LocalReduceMotion.current) return this
+    var pressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        if (pressed) pressedScale else 1f,
+        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), label = "press",
+    )
+    return graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            pressed = true
+            waitForUpOrCancellation()
+            pressed = false
+        }
+    }
+}
+
 /** Ligne de réglage cliquable (icône, titre, sous-titre, chevron), hauteur tactile confortable. */
 @Composable
 internal fun NavRow(icon: Int, title: String, subtitle: String? = null, onClick: () -> Unit) {
     val c = LocalTidalColors.current
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(Radius.control)).clickable(onClick = onClick)
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).pressScale().clip(RoundedCornerShape(Radius.control)).clickable(onClick = onClick)
             .padding(vertical = Space.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {

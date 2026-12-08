@@ -7,7 +7,14 @@
     <string name="organize_home">Organiser l\'accueil</string>
     <string name="organize_home_desc">Ordre des blocs, blocs affichés ou masqués</string>
     <string name="about">À propos</string>
+    <string name="back">Retour</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Annuler</string>
+    <string name="pick_date">Choisir une date</string>
+    <string name="back_to_today">Revenir à aujourd\'hui</string>
     <string name="ports_all">Tous les ports</string>
     <string name="search_clear">Effacer la recherche</string>
     <string name="moon_short">Lune</string>
+    <string name="before_hours_minutes">%1$d h %2$02d avant</string>
+    <string name="set_value_hint">Glissez le curseur ou utilisez − / +</string>
 </resources>

@@ -158,6 +158,7 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
 fun leadText(min: Int): String = when {
     min == 0 -> stringResource(R.string.at_tide_time)
     min % 60 == 0 -> stringResource(R.string.before_hours, min / 60)
+    min > 60 -> stringResource(R.string.before_hours_minutes, min / 60, min % 60)
     else -> stringResource(R.string.before_minutes, min)
 }
 

@@ -8,6 +8,7 @@ import com.tidalwatch.core.astro.MoonCalculator
 import com.tidalwatch.core.astro.MoonInfo
 import com.tidalwatch.core.astro.SunCalculator
 import com.tidalwatch.core.astro.SunTimes
+import com.tidalwatch.data.astro.OnlineAstro
 import com.tidalwatch.core.catalog.PortCatalog
 import com.tidalwatch.core.model.Port
 import com.tidalwatch.core.model.TideDataSet
@@ -79,14 +80,17 @@ class TideViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    val state: StateFlow<TideUiState?> = combine(_load, container.settings.settings, ticker) { load, settings, now ->
+    val state: StateFlow<TideUiState?> = combine(_load, container.settings.settings, ticker, OnlineAstro.version) { load, settings, now, _ ->
+        val day = now.atZone(load.port.timeZone).toLocalDate()
+        val local = SunCalculator.times(day, load.port.latitude, load.port.longitude)
+        val online = OnlineAstro.get(load.port, day)
         TideUiState(
             load = load,
             settings = settings,
             now = now,
             snapshot = load.data?.let { TideCalculator.snapshot(now, it) },
             moon = MoonCalculator.info(now),
-            sun = SunCalculator.times(now.atZone(load.port.timeZone).toLocalDate(), load.port.latitude, load.port.longitude),
+            sun = if (online != null) SunTimes(online.sunrise ?: local.sunrise, online.sunset ?: local.sunset) else local,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -109,6 +113,8 @@ class TideViewModel(app: Application) : AndroidViewModel(app) {
             _load.update {
                 if (it.port.id != port.id) TideLoadState(port = port) else it.copy(refreshing = true)
             }
+            // Lever / coucher officiels en ligne, en parallèle du calcul des marées (ignoré hors ligne).
+            launch { if (OnlineAstro.sync(port, force = force)) com.tidalwatch.widget.TideWidgets.updateAll(getApplication()) }
             val result = container.loadTides(port, force)
             _load.value = when (result) {
                 is TideResult.Fresh -> TideLoadState(port, result.data, SyncStatus.UP_TO_DATE)

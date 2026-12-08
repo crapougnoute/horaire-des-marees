@@ -213,6 +213,7 @@ class WidgetScreenshotTest {
         listOf(Triple(com.tidalwatch.widget.TideNowWidget(), 170, 170), Triple(com.tidalwatch.widget.TideClockWidget(), 170, 170)),
         listOf(Triple(com.tidalwatch.widget.TideCurveWidget(), 356, 180)),
         listOf(Triple(com.tidalwatch.widget.NextTidesWidget(), 220, 180), Triple(com.tidalwatch.widget.CoefficientsWidget(), 120, 180)),
+        listOf(Triple(com.tidalwatch.widget.CountdownWidget(), 170, 170), Triple(com.tidalwatch.widget.WeekTidesWidget(), 260, 220)),
     ))
 
     @Test fun skyWidgets() = board("9_widgets_ciel", listOf(

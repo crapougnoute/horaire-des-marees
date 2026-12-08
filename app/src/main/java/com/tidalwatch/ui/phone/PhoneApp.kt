@@ -64,6 +64,39 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.key
+import kotlin.math.roundToInt
+import androidx.compose.runtime.produceState
+import com.tidalwatch.data.astro.OnlineAstro
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -195,7 +228,8 @@ enum class HomeBlock(val title: Int, val shownByDefault: Boolean = true) {
 /**
  * Téléphone : barre d'onglets en bas, accueil personnalisable.
  * Chaque onglet garde son défilement et ses choix (jour affiché…) quand on passe d'un onglet à l'autre ;
- * toucher l'onglet déjà ouvert remonte en haut de la page ; « retour » ramène à l'accueil.
+ * toucher l'onglet déjà ouvert remonte en haut de la page ; « retour » ferme une sous-page puis ramène à l'accueil.
+ * Transitions : glissement latéral dans le sens de l'onglet choisi, « push » plein écran pour une sous-page.
  */
 @Composable
 fun PhoneHome(
@@ -210,20 +244,20 @@ fun PhoneHome(
     val c = LocalTidalColors.current
     val reduce = LocalReduceMotion.current
     var pickPort by rememberSaveable { mutableStateOf(false) }
-    var page by rememberSaveable { mutableStateOf(startPage) }
+    var page by rememberSaveable { mutableStateOf(if (startOrganizing) PhonePage.SETTINGS else startPage) }
+    // Sous-page « Organiser l'accueil » des Réglages.
     var organize by rememberSaveable { mutableStateOf(startOrganizing) }
     val scope = rememberCoroutineScope()
     val tabs = rememberSaveableStateHolder()
     val lists = PhonePage.entries.associateWith { rememberLazyListState() }
 
     fun open(p: PhonePage) {
-        if (p == page) {
+        when {
+            p == page && organize -> organize = false
             // Onglet déjà ouvert : retour en haut (comportement iOS), sans recharger la page.
-            scope.launch { if (reduce) lists.getValue(p).scrollToItem(0) else lists.getValue(p).animateScrollToItem(0) }
-        } else {
-            page = p
+            p == page -> scope.launch { if (reduce) lists.getValue(p).scrollToItem(0) else lists.getValue(p).animateScrollToItem(0) }
+            else -> { page = p; organize = false }
         }
-        if (p != PhonePage.HOME) organize = false
     }
 
     // Appui sur un widget : ouvre directement la rubrique correspondante.
@@ -250,20 +284,40 @@ fun PhoneHome(
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
-                Header(page, state, onPickPort = { pickPort = true })
+                Header(
+                    if (organize) R.string.organize_home else page.title, state,
+                    onPickPort = { pickPort = true },
+                    onBack = if (organize) ({ organize = false }) else null,
+                )
                 AnimatedContent(
-                    targetState = page,
+                    targetState = page to organize,
                     transitionSpec = {
-                        if (reduce) EnterTransition.None togetherWith ExitTransition.None
-                        else fadeIn(tween(220, delayMillis = 60)) + scaleIn(tween(220, delayMillis = 60), initialScale = 0.985f) togetherWith fadeOut(tween(90))
+                        val (fromPage, fromSub) = initialState
+                        val (toPage, toSub) = targetState
+                        val slow = tween<IntOffset>(340, easing = FastOutSlowInEasing)
+                        when {
+                            reduce -> EnterTransition.None togetherWith ExitTransition.None
+                            // Sous-page : arrive de la droite par-dessus la page, repart vers la droite.
+                            fromPage == toPage && toSub && !fromSub ->
+                                (slideInHorizontally(slow) { it } + fadeIn(tween(200))) togetherWith
+                                    (slideOutHorizontally(slow) { -it / 4 } + fadeOut(tween(260)))
+                            fromPage == toPage ->
+                                (slideInHorizontally(slow) { -it / 4 } + fadeIn(tween(260))) togetherWith
+                                    (slideOutHorizontally(slow) { it } + fadeOut(tween(200)))
+                            else -> {
+                                val dir = if (toPage.ordinal > fromPage.ordinal) 1 else -1
+                                (slideInHorizontally(slow) { dir * it / 6 } + fadeIn(tween(240, delayMillis = 40))) togetherWith
+                                    (slideOutHorizontally(slow) { -dir * it / 6 } + fadeOut(tween(160)))
+                            }
+                        }.using(SizeTransform(clip = false))
                     },
-                    label = "tab",
-                ) { p ->
-                    tabs.SaveableStateProvider(p.name) {
+                    label = "screen",
+                ) { (p, sub) ->
+                    tabs.SaveableStateProvider(p.name + if (sub) "/organize" else "") {
                         PageList(
-                            p, state, settingsVm, organize, lists.getValue(p),
+                            p, sub, state, settingsVm, if (sub) rememberLazyListState() else lists.getValue(p),
                             bottom = insets.calculateBottomPadding(),
-                            setOrganize = { organize = it; if (it) page = PhonePage.HOME },
+                            onOrganize = { organize = it },
                             onPickPort = { pickPort = true },
                         )
                     }
@@ -274,16 +328,16 @@ fun PhoneHome(
     if (pickPort) PortPicker(portsVm, onDismiss = { pickPort = false })
 }
 
-/** Contenu défilant d'un onglet. */
+/** Contenu défilant d'un onglet (ou de la sous-page « Organiser l'accueil » si [organize]). */
 @Composable
 private fun PageList(
     page: PhonePage,
+    organize: Boolean,
     state: TideUiState?,
     settingsVm: SettingsViewModel,
-    organize: Boolean,
     list: LazyListState,
     bottom: Dp,
-    setOrganize: (Boolean) -> Unit,
+    onOrganize: (Boolean) -> Unit,
     onPickPort: () -> Unit,
 ) {
     val c = LocalTidalColors.current
@@ -298,29 +352,21 @@ private fun PageList(
         item(key = "update") { UpdateBanner(showIdle = false) }
         fun card(key: String, index: Int, content: @Composable () -> Unit) =
             item(key = key) { Box(Modifier.animateItem().enterAnimation(index)) { content() } }
+        if (organize) {
+            card("organize", 0) {
+                OrganizeCard(
+                    HomeBlock.ordered(settings.homeOrder), HomeBlock.hidden(settings.homeHidden), onDone = { onOrganize(false) },
+                    onChange = { order, h -> settingsVm.setHomeLayout(order.map(HomeBlock::name), h.map(HomeBlock::name).toSet()) },
+                )
+            }
+            return@LazyColumn
+        }
         when (page) {
-            PhonePage.HOME -> {
-                val blocks = HomeBlock.ordered(settings.homeOrder)
+            PhonePage.HOME -> if (state != null) {
                 val hidden = HomeBlock.hidden(settings.homeHidden)
-                if (organize) {
-                    card("organize", 0) {
-                        OrganizeCard(
-                            blocks, hidden, onDone = { setOrganize(false) },
-                            onChange = { order, h -> settingsVm.setHomeLayout(order.map(HomeBlock::name), h.map(HomeBlock::name).toSet()) },
-                        )
-                    }
-                } else if (state != null) {
-                    val visible = blocks.filter { it !in hidden }
-                    if (visible.isEmpty()) card("empty", 0) { PhoneCard { Text(stringResource(R.string.home_empty), color = c.textMuted, style = PhoneType.body) } }
-                    visible.forEachIndexed { i, b -> card(b.name, i) { HomeBlockContent(b, state) } }
-                    item(key = "organize_button") {
-                        TextButton(onClick = { setOrganize(true) }, modifier = Modifier.fillMaxWidth().heightIn(min = Space.touch)) {
-                            Icon(painterResource(R.drawable.ic_list), null, Modifier.size(18.dp), tint = c.accent)
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.organize_home), color = c.accent, style = PhoneType.bodyStrong)
-                        }
-                    }
-                }
+                val visible = HomeBlock.ordered(settings.homeOrder).filter { it !in hidden }
+                if (visible.isEmpty()) card("empty", 0) { PhoneCard { Text(stringResource(R.string.home_empty), color = c.textMuted, style = PhoneType.body) } }
+                visible.forEachIndexed { i, b -> card(b.name, i) { HomeBlockContent(b, state) } }
             }
             PhonePage.TIDES -> if (state != null) {
                 card("hero", 0) { HeroCard(state) }
@@ -341,7 +387,7 @@ private fun PageList(
                 card("night", 1) { NightSkyCard(state) }
             }
             PhonePage.SETTINGS -> {
-                card("port", 0) { PortSettingsCard(state, onPickPort, onOrganize = { setOrganize(true) }) }
+                card("port", 0) { PortSettingsCard(state, onPickPort, onOrganize = { onOrganize(true) }) }
                 card("display", 1) { DisplaySettingsCard(settingsVm) }
                 card("alerts", 2) { AlertSettingsCard(settingsVm) }
                 card("about", 3) { AboutCard(state) }
@@ -365,8 +411,9 @@ private fun HomeBlockContent(b: HomeBlock, state: TideUiState) {
 }
 
 /**
- * Mode « Organiser » : flèches pour monter ou descendre un bloc, croix pour le retirer de l'accueil,
- * « + » pour ajouter un bloc masqué. Ordre et choix mémorisés.
+ * « Organiser l'accueil » (sous-page des Réglages) : glisser la poignée (ou appui long sur la ligne) pour
+ * changer l'ordre, croix pour retirer un bloc, « + » pour en ajouter un. Ordre et choix mémorisés.
+ * Pour TalkBack, chaque ligne propose aussi « monter » / « descendre ».
  */
 @Composable
 private fun OrganizeCard(
@@ -376,52 +423,99 @@ private fun OrganizeCard(
     onChange: (order: List<HomeBlock>, hidden: Set<HomeBlock>) -> Unit,
 ) {
     val c = LocalTidalColors.current
-    val visible = blocks.filter { it !in hidden }
+    val haptic = LocalHapticFeedback.current
     val available = blocks.filter { it in hidden }
-    fun move(i: Int, delta: Int) {
-        val l = visible.toMutableList()
-        l.add(i + delta, l.removeAt(i))
-        onChange(l + available, hidden)
+    // Ordre affiché pendant le glisser : enregistré au lâcher seulement (une seule écriture).
+    var order by remember(blocks, hidden) { mutableStateOf(blocks.filter { it !in hidden }) }
+    var dragged by remember { mutableStateOf<HomeBlock?>(null) }
+    var dragY by remember { mutableFloatStateOf(0f) }
+    val rowPx = with(LocalDensity.current) { 60.dp.toPx() }
+    fun commit() = onChange(order + available, hidden)
+    fun move(b: HomeBlock, to: Int) {
+        val from = order.indexOf(b)
+        if (to != from && to in order.indices) order = order.toMutableList().apply { add(to, removeAt(from)) }
     }
     PhoneCard {
-        SectionTitle(stringResource(R.string.organize))
-        Text(stringResource(R.string.organize_hint), color = c.textMuted, fontSize = 14.sp)
-        Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.home_on), color = c.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        visible.forEachIndexed { i, b ->
-            if (i > 0) HorizontalDivider(color = c.grid)
-            val name = stringResource(b.title)
-            Row(Modifier.fillMaxWidth().animateContentSize().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(name, color = c.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                IconButton(onClick = { move(i, -1) }, enabled = i > 0) {
-                    Icon(painterResource(R.drawable.ic_arrow_up), stringResource(R.string.move_up, name), tint = if (i > 0) c.accent else c.grid)
+        SectionTitle(stringResource(R.string.home_on), R.drawable.ic_home)
+        Text(stringResource(R.string.organize_hint), color = c.textMuted, style = PhoneType.callout)
+        Spacer(Modifier.height(Space.s))
+        order.forEach { b ->
+            key(b) {
+                val name = stringResource(b.title)
+                val isDragged = b == dragged
+                val lift by animateFloatAsState(if (isDragged) 1f else 0f, label = "lift")
+                // Poignée : glisser direct ; reste de la ligne : appui long puis glisser.
+                fun dragOn(longPress: Boolean) = Modifier.pointerInput(b, hidden, longPress) {
+                    val start: (Offset) -> Unit = { dragged = b; dragY = 0f; haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+                    val end: () -> Unit = { dragged = null; dragY = 0f; commit() }
+                    val onDrag: (PointerInputChange, Offset) -> Unit = { change, amount ->
+                        change.consume()
+                        dragY += amount.y
+                        val from = order.indexOf(b)
+                        val to = (from + (dragY / rowPx).roundToInt()).coerceIn(0, order.lastIndex)
+                        if (to != from) {
+                            move(b, to)
+                            dragY -= (to - from) * rowPx
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                    }
+                    if (longPress) detectDragGesturesAfterLongPress(onDragStart = start, onDragEnd = end, onDragCancel = end, onDrag = onDrag)
+                    else detectDragGestures(onDragStart = start, onDragEnd = end, onDragCancel = end, onDrag = onDrag)
                 }
-                IconButton(onClick = { move(i, 1) }, enabled = i < visible.lastIndex) {
-                    Icon(painterResource(R.drawable.ic_arrow_down), stringResource(R.string.move_down, name), tint = if (i < visible.lastIndex) c.accent else c.grid)
-                }
-                IconButton(onClick = { onChange(blocks, hidden + b) }) {
-                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.home_remove, name), tint = c.alert)
+                val up = stringResource(R.string.move_up, name)
+                val down = stringResource(R.string.move_down, name)
+                Row(
+                    Modifier.fillMaxWidth().height(60.dp)
+                        .zIndex(if (isDragged) 1f else 0f)
+                        .then(if (isDragged) Modifier else Modifier.animateContentSize())
+                        .graphicsLayer {
+                            translationY = if (isDragged) dragY else 0f
+                            val sc = 1f + 0.03f * lift
+                            scaleX = sc; scaleY = sc
+                            shadowElevation = 12.dp.toPx() * lift
+                            shape = RoundedCornerShape(Radius.control)
+                            clip = lift > 0f
+                        }
+                        .background(c.surfaceHigh.copy(alpha = 0.9f * lift), RoundedCornerShape(Radius.control))
+                        .then(dragOn(longPress = true))
+                        .semantics {
+                            customActions = listOf(
+                                CustomAccessibilityAction(up) { move(b, order.indexOf(b) - 1); commit(); true },
+                                CustomAccessibilityAction(down) { move(b, order.indexOf(b) + 1); commit(); true },
+                            )
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_drag), null,
+                        Modifier.padding(horizontal = Space.s).size(24.dp).then(dragOn(longPress = false)), tint = if (isDragged) c.accent else c.textMuted,
+                    )
+                    Text(name, color = c.text, style = PhoneType.bodyStrong, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { onChange(blocks, hidden + b) }) {
+                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.home_remove, name), tint = c.alert)
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Text(stringResource(R.string.home_add), color = c.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(Space.l))
+        SectionTitle(stringResource(R.string.home_add), R.drawable.ic_add)
         if (available.isEmpty()) {
-            Text(stringResource(R.string.home_all_added), color = c.textMuted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 8.dp))
+            Text(stringResource(R.string.home_all_added), color = c.textMuted, style = PhoneType.callout, modifier = Modifier.padding(vertical = Space.s))
         }
         available.forEach { b ->
-            val name = stringResource(b.title)
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onChange(visible + b + (available - b), hidden - b) }.padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(name, color = c.textMuted, fontSize = 16.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
-                IconButton(onClick = { onChange(visible + b + (available - b), hidden - b) }) {
-                    Icon(painterResource(R.drawable.ic_add), stringResource(R.string.home_add_block, name), tint = c.accent)
+            key(b) {
+                val name = stringResource(b.title)
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).pressScale().clip(RoundedCornerShape(Radius.control))
+                        .clickable { onChange(order + b + (available - b), hidden - b) }.padding(start = Space.s),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(name, color = c.textMuted, style = PhoneType.body, modifier = Modifier.weight(1f))
+                    Icon(painterResource(R.drawable.ic_add), stringResource(R.string.home_add_block, name), Modifier.padding(Space.m), tint = c.accent)
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.s))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { onChange(HomeBlock.entries.toList(), HomeBlock.hidden(null)) }) {
                 Icon(painterResource(R.drawable.ic_restore), null, Modifier.size(16.dp), tint = c.textMuted)
@@ -434,23 +528,29 @@ private fun OrganizeCard(
     }
 }
 
-/** En-tête façon iOS : date du jour, grand titre de l'onglet et pastille du port (touchée = changer de port). */
+/** En-tête façon iOS : date du jour, grand titre de la page, retour (sous-page) et pastille du port (touchée = changer de port). */
 @Composable
-private fun Header(page: PhonePage, state: TideUiState?, onPickPort: () -> Unit) {
+private fun Header(title: Int, state: TideUiState?, onPickPort: () -> Unit, onBack: (() -> Unit)?) {
     val c = LocalTidalColors.current
     val fmt = remember { TideFormat() }
     Row(
-        Modifier.fillMaxWidth().padding(start = Space.xl, end = Space.m, top = Space.m, bottom = Space.s),
+        Modifier.fillMaxWidth().padding(start = if (onBack != null) Space.xs else Space.xl, end = Space.m, top = Space.m, bottom = Space.s),
         verticalAlignment = Alignment.Bottom,
     ) {
+        AnimatedVisibility(onBack != null, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
+            IconButton(onClick = { onBack?.invoke() }) {
+                Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.back), tint = c.accent)
+            }
+        }
         Column(Modifier.weight(1f)) {
             if (state != null) {
                 Text(fmt.dayLong(state.now, state.port.timeZone).uppercase(), color = c.textMuted, style = PhoneType.overline, maxLines = 1)
             }
-            RollingText(stringResource(page.title), c.text, PhoneType.largeTitle.fontSize, FontWeight.Bold, Modifier.semantics { heading() })
+            RollingText(stringResource(title), c.text, PhoneType.largeTitle.fontSize, FontWeight.Bold, Modifier.semantics { heading() })
         }
         Row(
             Modifier.padding(bottom = 2.dp).heightIn(min = 40.dp).widthIn(max = 170.dp)
+                .pressScale()
                 .clip(RoundedCornerShape(Radius.pill))
                 .background(c.surface.copy(alpha = if (c.isDark) 0.7f else 1f))
                 .border(1.dp, c.accent.copy(alpha = 0.35f), RoundedCornerShape(Radius.pill))
@@ -505,27 +605,12 @@ private fun PhotoDayCard(state: TideUiState) {
     val zone = port.timeZone
     var offset by rememberSaveable { mutableIntStateOf(0) }
     val day = state.today.plusDays(offset.toLong())
+    // Date choisie au calendrier : heures officielles en ligne si possible (sinon calcul local).
+    LaunchedEffect(port.id, day) { OnlineAstro.ensure(port, day) }
     val info = rememberPhotoInfo(port, day)
     val sun = SkyCalculator.sun(state.now, port.latitude, port.longitude)
     PhoneCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { offset-- }) {
-                Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.previous_day), tint = c.accent)
-            }
-            SlidingDayLabel(
-                offset,
-                when (offset) {
-                    0 -> stringResource(R.string.today)
-                    1 -> stringResource(R.string.tomorrow)
-                    -1 -> stringResource(R.string.yesterday)
-                    else -> fmt.dayLong(day.atStartOfDay(zone).toInstant().plusSeconds(43_200), zone)
-                },
-                Modifier.weight(1f),
-            )
-            IconButton(onClick = { offset++ }) {
-                Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.next_day), tint = c.accent)
-            }
-        }
+        DayNavigator(state.today, offset, zone) { offset = it }
         LightTimelineWithHours(state, day, now = if (offset == 0) state.now else null)
         Spacer(Modifier.height(10.dp))
         photoRows(info, port, fmt).forEach { InfoLine(stringResource(it.label), it.value, highlight = it.highlight) }
@@ -599,43 +684,57 @@ private fun HeroCard(state: TideUiState) {
     }
 }
 
+/**
+ * Courbe d'un jour au choix : flèches ou calendrier (toute année). Hors de la période déjà calculée,
+ * la journée est calculée à la demande (prédiction harmonique locale, quelques millisecondes).
+ */
 @Composable
 private fun ChartCard(state: TideUiState) {
     val c = LocalTidalColors.current
     val fmt = remember { TideFormat() }
     val data = state.load.data ?: return
     val zone = state.port.timeZone
+    val provider = LocalContext.current.appContainer.provider
     var offset by rememberSaveable { mutableIntStateOf(0) }
     val days = remember(data) { TideCalculator.availableDays(zone, data.events) }
     val day = state.today.plusDays(offset.toLong())
     val start = day.atStartOfDay(zone).toInstant()
     val end = day.plusDays(1).atStartOfDay(zone).toInstant()
-    val points = remember(day, data) { TideCalculator.curveOn(day, zone, data) }
+    // Jour strictement à l'intérieur des données : la courbe a ses extrema voisins.
+    val inRange = days.size > 2 && day > days.first() && day < days.last()
+    val dayData by produceState(if (inRange) data else null, day, data) {
+        value = if (inRange) data else runCatching { provider.fetch(state.port, start.minus(Duration.ofHours(12)), Duration.ofHours(48)) }.getOrNull()
+    }
+    val points = remember(day, dayData) { dayData?.let { TideCalculator.curveOn(day, zone, it) }.orEmpty() }
     PhoneCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { offset-- }, enabled = days.any { it < day }) {
-                Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.previous_day), tint = c.accent)
-            }
-            SlidingDayLabel(
-                offset,
-                when (offset) {
-                    0 -> stringResource(R.string.today)
-                    1 -> stringResource(R.string.tomorrow)
-                    -1 -> stringResource(R.string.yesterday)
-                    else -> fmt.dayLong(start.plusSeconds(43_200), zone)
-                },
-                Modifier.weight(1f),
+        DayNavigator(state.today, offset, zone) { offset = it }
+        val d = dayData
+        if (d == null) {
+            Box(Modifier.fillMaxWidth().height(190.dp))
+        } else {
+            TideCurve(
+                points = points, events = d.events, start = start, end = end,
+                now = if (offset == 0) state.now else null, zone = zone,
+                modifier = Modifier.fillMaxWidth().height(190.dp),
+                showLabels = true, showHourTicks = true, animationKey = day,
             )
-            IconButton(onClick = { offset++ }, enabled = days.any { it > day }) {
-                Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.next_day), tint = c.accent)
+            // Récapitulatif du jour choisi (utile pour une date lointaine).
+            val dayEvents = TideCalculator.eventsOn(day, zone, d.events)
+            if (offset != 0 && dayEvents.isNotEmpty()) {
+                Spacer(Modifier.height(Space.s))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                    dayEvents.take(4).forEach { e ->
+                        StatTile(
+                            stringResource(if (e.type == TideType.HIGH) R.string.pm_short else R.string.bm_short),
+                            fmt.time(e.time, zone),
+                            valueColor = if (e.type == TideType.HIGH) c.accentBright else c.text,
+                        )
+                    }
+                }
+                val coef = if (state.settings.showCoefficients) TideCalculator.dayCoefficient(day, zone, d.events) else null
+                if (coef != null) InfoLine(stringResource(R.string.coef_short), "$coef", highlight = coef >= 95)
             }
         }
-        TideCurve(
-            points = points, events = data.events, start = start, end = end,
-            now = if (offset == 0) state.now else null, zone = zone,
-            modifier = Modifier.fillMaxWidth().height(190.dp),
-            showLabels = true, showHourTicks = true, animationKey = day,
-        )
     }
 }
 
@@ -762,9 +861,9 @@ private fun AlertSettingsCard(vm: SettingsViewModel) {
     PhoneCard(padding = Space.l) {
         SectionTitle(stringResource(R.string.alerts), R.drawable.ic_tide_up)
         SwitchLine(stringResource(R.string.alert_high), s.alertHigh) { alert(vm::setAlertHigh, it) }
-        if (s.alertHigh) ChoiceLine(stringResource(R.string.alert_lead), leadText(s.alertHighLeadMin), vm::cycleHighLead)
+        if (s.alertHigh) LeadLine(s.alertHighLeadMin, vm::setHighLead)
         SwitchLine(stringResource(R.string.alert_low), s.alertLow) { alert(vm::setAlertLow, it) }
-        if (s.alertLow) ChoiceLine(stringResource(R.string.alert_lead), leadText(s.alertLowLeadMin), vm::cycleLowLead)
+        if (s.alertLow) LeadLine(s.alertLowLeadMin, vm::setLowLead)
         if (s.showCoefficients) {
             SwitchLine(stringResource(R.string.alert_coef), s.alertCoef) { alert(vm::setAlertCoef, it) }
             if (s.alertCoef) {
@@ -772,11 +871,11 @@ private fun AlertSettingsCard(vm: SettingsViewModel) {
                     Text(stringResource(R.string.alert_coef_threshold), color = c.textMuted, style = PhoneType.callout, modifier = Modifier.weight(1f))
                     Stepper(s.coefThreshold, onMinus = { vm.changeCoefThreshold(-5) }, onPlus = { vm.changeCoefThreshold(5) })
                 }
-                ChoiceLine(stringResource(R.string.alert_hour), stringResource(R.string.hour_value, s.coefAlertHour), vm::cycleCoefHour)
+                HourLine(stringResource(R.string.alert_hour), s.coefAlertHour, vm::setCoefHour)
             }
         }
         SwitchLine(stringResource(R.string.alert_daily), s.alertDaily) { alert(vm::setAlertDaily, it) }
-        if (s.alertDaily) ChoiceLine(stringResource(R.string.alert_daily_hour), stringResource(R.string.hour_value, s.dailyHour), vm::cycleDailyHour)
+        if (s.alertDaily) HourLine(stringResource(R.string.alert_daily_hour), s.dailyHour, vm::setDailyHour)
         SwitchLine(stringResource(R.string.quiet_night), s.quietNight, vm::setQuietNight)
         if (s.quietNight) Text(stringResource(R.string.quiet_night_desc), color = c.textMuted, style = PhoneType.caption)
         Spacer(Modifier.height(Space.s))
@@ -784,16 +883,16 @@ private fun AlertSettingsCard(vm: SettingsViewModel) {
     }
 }
 
-/** Seuil réglable : boutons − / + ronds de part et d'autre de la valeur. */
+/** Seuil réglable : boutons − / + ronds de part et d'autre de la valeur (ou d'un contenu sur mesure). */
 @Composable
-private fun Stepper(value: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
+private fun Stepper(value: Int?, onMinus: () -> Unit, onPlus: () -> Unit, content: (@Composable () -> Unit)? = null) {
     val c = LocalTidalColors.current
     Row(
         Modifier.clip(RoundedCornerShape(Radius.pill)).background(c.surfaceHigh.copy(alpha = if (c.isDark) 0.6f else 1f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onMinus) { Text("−", color = c.accent, fontSize = 20.sp) }
-        Text("$value", color = c.text, style = PhoneType.headline.copy(fontFeatureSettings = "tnum"))
+        if (content != null) content() else RollingText("$value", c.text, PhoneType.headline.fontSize, FontWeight.SemiBold)
         IconButton(onClick = onPlus) { Text("+", color = c.accent, fontSize = 20.sp) }
     }
 }
@@ -819,6 +918,77 @@ private fun AboutCard(state: TideUiState?) {
             Text(stringResource(R.string.last_update, fmt.dayShort(d.fetchedAt, state.port.timeZone), fmt.time(d.fetchedAt, state.port.timeZone)), color = c.textMuted, style = PhoneType.caption)
         }
     }
+}
+
+/** Délai d'alerte : un appui ouvre la fenêtre de réglage (0 à 6 h, par pas de 5 min). */
+@Composable
+private fun LeadLine(value: Int, onSet: (Int) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val label = stringResource(R.string.alert_lead)
+    ChoiceLine(label, leadText(value)) { open = true }
+    if (open) ValueDialog(label, value, 0..SettingsViewModel.MAX_LEAD, step = 5, presets = SettingsViewModel.LEADS, text = { leadText(it) },
+        onDismiss = { open = false }, onConfirm = { onSet(it); open = false })
+}
+
+/** Heure d'une alerte quotidienne : un appui ouvre la fenêtre de réglage (0 h à 23 h). */
+@Composable
+private fun HourLine(label: String, value: Int, onSet: (Int) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    ChoiceLine(label, stringResource(R.string.hour_value, value)) { open = true }
+    if (open) ValueDialog(label, value, 0..23, step = 1, presets = SettingsViewModel.HOURS, text = { stringResource(R.string.hour_value, it) },
+        onDismiss = { open = false }, onConfirm = { onSet(it); open = false })
+}
+
+/** Fenêtre de réglage d'une valeur : grande valeur animée, curseur, boutons − / + et raccourcis. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ValueDialog(
+    title: String,
+    initial: Int,
+    range: IntRange,
+    step: Int,
+    presets: List<Int>,
+    text: @Composable (Int) -> String,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    val c = LocalTidalColors.current
+    var v by rememberSaveable { mutableIntStateOf(initial.coerceIn(range)) }
+    fun set(x: Int) { v = x.coerceIn(range) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.surface,
+        shape = RoundedCornerShape(Radius.card),
+        title = { Text(title, color = c.text, style = PhoneType.title) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Stepper(null, onMinus = { set(v - step) }, onPlus = { set(v + step) }) {
+                        RollingText(text(v), c.accent, 26.sp, FontWeight.SemiBold, Modifier.widthIn(min = 150.dp))
+                    }
+                }
+                Spacer(Modifier.height(Space.m))
+                Slider(
+                    value = v.toFloat(),
+                    onValueChange = { set((it / step).roundToInt() * step) },
+                    valueRange = range.first.toFloat()..range.last.toFloat(),
+                    colors = SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent),
+                )
+                Text(stringResource(R.string.set_value_hint), color = c.textMuted, style = PhoneType.caption)
+                Spacer(Modifier.height(Space.m))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                    presets.forEach { p ->
+                        FilterChip(
+                            selected = p == v, onClick = { set(p) }, label = { Text(text(p)) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = c.accent.copy(alpha = 0.22f), selectedLabelColor = c.text, labelColor = c.textMuted),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(v) }) { Text(stringResource(R.string.ok), color = c.accent, fontWeight = FontWeight.SemiBold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = c.textMuted) } },
+    )
 }
 
 /** Réglage à valeurs prédéfinies : un appui passe à la valeur suivante. */
@@ -978,7 +1148,7 @@ private fun PortLine(p: Port, selected: Boolean, favorite: Boolean, onStar: () -
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(Radius.control))
             .background(if (selected) c.accent.copy(alpha = 0.12f) else Color.Transparent)
-            .clickable(onClick = onClick).padding(start = Space.s),
+            .pressScale().clickable(onClick = onClick).padding(start = Space.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = Space.s)) {

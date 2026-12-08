@@ -9,6 +9,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.tidalwatch.appContainer
 import com.tidalwatch.core.catalog.PortCatalog
+import com.tidalwatch.data.astro.OnlineAstro
 import com.tidalwatch.update.UpdateNotifier
 import java.util.concurrent.TimeUnit
 
@@ -24,6 +25,7 @@ class TideSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
         (listOf(s.portId) + s.favorites).distinct()
             .mapNotNull { PortCatalog.byId(it)?.takeIf { p -> p.dataAvailable } }
             .forEach { c.loadTides(it) }
+        PortCatalog.byId(s.portId)?.let { OnlineAstro.sync(it) }
         c.onNewData()
         // Nouvelle version sur GitHub ? Notification (ignoré sans réseau).
         c.updater.check()?.let { UpdateNotifier.notify(applicationContext) }

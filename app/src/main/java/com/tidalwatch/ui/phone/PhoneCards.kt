@@ -1,6 +1,25 @@
 package com.tidalwatch.ui.phone
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -321,5 +340,87 @@ internal fun NightSkyCard(state: TideUiState) {
         InfoLine(stringResource(phaseName(state.moon.phase)), fmt.percent(state.moon.illumination))
         HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.grid)
         Text(stringResource(R.string.night_note), color = c.textMuted, fontSize = 12.sp)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Navigation par jour : flèches + date touchable qui ouvre un calendrier (n'importe quelle année)
+// ---------------------------------------------------------------------------------------------
+
+/** Libellé du jour à [offset] jours d'aujourd'hui ; l'année est ajoutée si ce n'est pas l'année en cours. */
+@Composable
+fun dayLabel(today: LocalDate, offset: Int, zone: ZoneId): String {
+    val day = today.plusDays(offset.toLong())
+    return when (offset) {
+        0 -> stringResource(R.string.today)
+        1 -> stringResource(R.string.tomorrow)
+        -1 -> stringResource(R.string.yesterday)
+        else -> TideFormat().dayLong(day.atStartOfDay(zone).toInstant().plusSeconds(43_200), zone).replaceFirstChar { it.uppercase() } +
+            if (day.year != today.year) " ${day.year}" else ""
+    }
+}
+
+/**
+ * Flèches jour précédent / suivant autour de la date ; toucher la date ouvre un calendrier.
+ * Un petit bouton « Aujourd'hui » apparaît dès qu'on s'est éloigné du jour présent.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DayNavigator(today: LocalDate, offset: Int, zone: ZoneId, onOffset: (Int) -> Unit) {
+    val c = LocalTidalColors.current
+    var picking by rememberSaveable { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onOffset(offset - 1) }) {
+            Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.previous_day), tint = c.accent)
+        }
+        Column(
+            Modifier.weight(1f).clip(RoundedCornerShape(Radius.control))
+                .clickable(onClickLabel = stringResource(R.string.pick_date)) { picking = true }.padding(vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            SlidingDayLabel(offset, dayLabel(today, offset, zone), Modifier.fillMaxWidth())
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(12.dp), tint = c.textMuted)
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.pick_date), color = c.textMuted, style = PhoneType.caption)
+            }
+        }
+        IconButton(onClick = { onOffset(offset + 1) }) {
+            Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.next_day), tint = c.accent)
+        }
+    }
+    AnimatedVisibility(offset != 0, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            TextButton(onClick = { onOffset(0) }) { Text(stringResource(R.string.back_to_today), color = c.accent, style = PhoneType.callout) }
+        }
+    }
+    if (picking) {
+        val day = today.plusDays(offset.toLong())
+        val picker = rememberDatePickerState(
+            initialSelectedDateMillis = day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            yearRange = 1900..2100,
+        )
+        DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    picker.selectedDateMillis?.let { ms ->
+                        val chosen = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
+                        onOffset(ChronoUnit.DAYS.between(today, chosen).toInt())
+                    }
+                    picking = false
+                }) { Text(stringResource(R.string.ok), color = c.accent) }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel), color = c.textMuted) } },
+            colors = DatePickerDefaults.colors(containerColor = c.surface),
+        ) {
+            DatePicker(
+                picker,
+                colors = DatePickerDefaults.colors(
+                    containerColor = c.surface, selectedDayContainerColor = c.accent, todayDateBorderColor = c.accent,
+                    todayContentColor = c.accent, selectedYearContainerColor = c.accent,
+                ),
+            )
+        }
     }
 }
