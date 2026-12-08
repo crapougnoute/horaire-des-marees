@@ -14,6 +14,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.toArgb
@@ -184,14 +185,33 @@ object TideWidgets {
         (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)?.takeIf { it > 0 } ?: defW) to
             (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)?.takeIf { it > 0 } ?: defH)
 
-    /** Remplace les lignes d'aperçu par [rows], autant qu'il en tient dans [availableDp] (≈ 20 dp par ligne). */
-    fun RemoteViews.rows(context: Context, rows: List<WidgetRow>, availableDp: Int = Int.MAX_VALUE) {
+    /** Widget étroit (≈ 2 colonnes) : textes un peu plus petits pour ne rien tronquer. */
+    fun isCompact(options: Bundle?) = sizeDp(options, 250, 180).first < 230
+
+    /** Ajuste la taille du titre principal et du sous-titre à la largeur du widget. */
+    fun RemoteViews.fitHero(options: Bundle?) {
+        if (!isCompact(options)) return
+        setTextViewTextSize(R.id.big, TypedValue.COMPLEX_UNIT_SP, 17f)
+        setTextViewTextSize(R.id.sub, TypedValue.COMPLEX_UNIT_SP, 12f)
+    }
+
+    /**
+     * Remplace les lignes d'aperçu par [rows], autant qu'il en tient entièrement dans la hauteur du widget
+     * moins [reservedDp] (en-tête et titre). Jamais de ligne coupée à moitié.
+     */
+    fun RemoteViews.rows(context: Context, rows: List<WidgetRow>, options: Bundle?, reservedDp: Int) {
         removeAllViews(R.id.rows)
-        val max = (availableDp / 20).coerceAtLeast(1)
+        val compact = isCompact(options)
+        val hDp = sizeDp(options, 250, 180).second
+        val max = ((hDp - reservedDp) / (if (compact) 20 else 22)).coerceAtLeast(1)
         rows.take(max).forEach { r ->
             val row = RemoteViews(context.packageName, R.layout.widget_row)
             row.setTextViewText(R.id.label, r.label)
             row.setTextViewText(R.id.value, r.value)
+            if (compact) {
+                row.setTextViewTextSize(R.id.label, TypedValue.COMPLEX_UNIT_SP, 12f)
+                row.setTextViewTextSize(R.id.value, TypedValue.COMPLEX_UNIT_SP, 12f)
+            }
             if (r.highlight) row.setTextColor(R.id.value, context.getColor(R.color.cyan))
             addView(R.id.rows, row)
         }
@@ -344,14 +364,14 @@ class NextTidesWidget : BaseTideWidget() {
     override fun fill(v: RemoteViews, ctx: Context, d: WidgetData, options: Bundle?): Boolean = with(TideWidgets) {
         val s = d.snapshot ?: return false
         v.setTextViewText(R.id.port, d.port.name)
+        v.fitHero(options)
         v.setTextViewText(R.id.big, "${label(ctx, s.next.type)} ${fmt.time(s.next.time, d.zone)}")
         v.setTextViewText(R.id.sub, ctx.getString(R.string.in_duration, fmt.countdown(s.timeToNext())) + " · " + fmt.height(s.next.heightM))
         val events = d.data.events.filter { it.time.isAfter(s.next.time) }.take(6)
-        val (_, hDp) = sizeDp(options, 220, 160)
         v.rows(ctx, events.map { e ->
             val coef = if (d.showCoef) e.coefficient?.let { " · $it" } ?: "" else ""
             WidgetRow("${dayLabel(ctx, d, e.time)} · ${label(ctx, e.type)} ${fmt.time(e.time, d.zone)}", fmt.height(e.heightM) + coef, e.type == TideType.HIGH)
-        }, hDp - 96)
+        }, options, 96)
         true
     }
 }
@@ -371,14 +391,13 @@ class CoefficientsWidget : BaseTideWidget() {
         }
         v.setTextViewText(R.id.big, "$today")
         v.setTextViewText(R.id.sub, ctx.getString(coefLabel(today)))
-        val (_, hDp) = sizeDp(options, 160, 160)
         val days = (1L..6L).mapNotNull { i ->
             val day = d.today.plusDays(i)
             TideCalculator.dayCoefficient(day, d.zone, d.data.events)?.let { c ->
-                WidgetRow(dayLabel(ctx, d, day.atStartOfDay(d.zone).toInstant().plusSeconds(43_200)), "$c · ${ctx.getString(coefLabel(c))}", c >= 95)
+                WidgetRow(dayLabel(ctx, d, day.atStartOfDay(d.zone).toInstant().plusSeconds(43_200)), if (isCompact(options)) "$c" else "$c · ${ctx.getString(coefLabel(c))}", c >= 95)
             }
         }
-        v.rows(ctx, days, hDp - 100)
+        v.rows(ctx, days, options, 100)
         true
     }
 }
@@ -393,10 +412,11 @@ class PhotoLightWidget : BaseTideWidget() {
         val band = SkyCalculator.band(SkyCalculator.sun(d.now, p.latitude, p.longitude).altitudeDeg)
         v.setTextViewText(R.id.port, p.name)
         v.setImageViewBitmap(R.id.hero_img, WidgetArt.dot(bandColor(band).toArgb(), (16 * density).toInt()))
+        v.fitHero(options)
         v.setTextViewText(R.id.big, ctx.getString(bandName(band)))
         val next = (d.photo.day.events + d.photo.nextDay.events).firstOrNull { it.second.isAfter(d.now) }
         v.setTextViewText(R.id.sub, next?.let { ctx.getString(R.string.photo_next, ctx.getString(eventName(it.first)), fmt.time(it.second, d.zone)) } ?: "")
-        val (wDp, hDp) = sizeDp(options, 250, 180)
+        val (wDp, _) = sizeDp(options, 250, 180)
         val start = d.today.atStartOfDay(d.zone).toInstant()
         val dayMs = Duration.between(start, d.today.plusDays(1).atStartOfDay(d.zone).toInstant()).toMillis().toFloat()
         val frac = Duration.between(start, d.now).toMillis() / dayMs
@@ -408,7 +428,7 @@ class PhotoLightWidget : BaseTideWidget() {
             WidgetRow(ctx.getString(R.string.row_golden_morning), "${t(PhotoEvent.GOLDEN_MORNING_START)} → ${t(PhotoEvent.GOLDEN_MORNING_END)}"),
             WidgetRow(ctx.getString(R.string.row_golden_evening), "${t(PhotoEvent.GOLDEN_EVENING_START)} → ${t(PhotoEvent.BLUE_EVENING_START)}", true),
             WidgetRow(ctx.getString(R.string.row_blue_evening), "${t(PhotoEvent.BLUE_EVENING_START)} → ${t(PhotoEvent.CIVIL_DUSK)}", true),
-        ), hDp - 112)
+        ), options, 118)
         true
     }
 }
@@ -424,15 +444,15 @@ class NightSkyWidget : BaseTideWidget() {
         v.setTextViewText(R.id.port, d.port.name)
         v.setImageViewBitmap(R.id.hero_img, WidgetArt.moon(d.moon.elongationDeg, (40 * density).toInt()))
         val dark = info.darkSky
+        v.fitHero(options)
         v.setTextViewText(R.id.big, dark?.let { "${t(it.start)} → ${t(it.end)}" } ?: ctx.getString(R.string.no_dark_night))
         v.setTextViewText(R.id.sub, ctx.getString(R.string.dark_sky_sub, ctx.getString(phaseName(d.moon.phase)), fmt.percent(d.moon.illumination)))
-        val (_, hDp) = sizeDp(options, 250, 180)
         v.rows(ctx, listOf(
             WidgetRow(ctx.getString(R.string.row_astro_dusk), t(info.day[PhotoEvent.ASTRO_DUSK])),
             WidgetRow(ctx.getString(R.string.row_astro_dawn), t(info.nextDay[PhotoEvent.ASTRO_DAWN])),
             WidgetRow(ctx.getString(R.string.row_moonrise), t(info.day.moonrise)),
             WidgetRow(ctx.getString(R.string.row_moonset), t(info.day.moonset)),
-        ), hDp - 96)
+        ), options, 100)
         true
     }
 }
@@ -447,16 +467,16 @@ class MoonWidget : BaseTideWidget() {
         fun t(i: Instant?) = i?.let { fmt.time(it, d.zone) } ?: "—"
         v.setTextViewText(R.id.port, d.port.name)
         v.setImageViewBitmap(R.id.hero_img, WidgetArt.moon(m.elongationDeg, (56 * density).toInt()))
+        v.fitHero(options)
         v.setTextViewText(R.id.big, ctx.getString(phaseName(m.phase)))
         v.setTextViewText(R.id.sub, ctx.getString(R.string.moon_illumination, fmt.percent(m.illumination)))
-        val (_, hDp) = sizeDp(options, 200, 180)
         v.rows(ctx, listOf(
             WidgetRow(ctx.getString(R.string.row_moonrise), t(d.photo.day.moonrise)),
             WidgetRow(ctx.getString(R.string.row_moonset), t(d.photo.day.moonset)),
             WidgetRow(ctx.getString(R.string.next_full_moon), fmt.dayShort(m.nextFullMoon, d.zone), true),
             WidgetRow(ctx.getString(R.string.next_new_moon), fmt.dayShort(m.nextNewMoon, d.zone)),
             WidgetRow(ctx.getString(R.string.moon_age), ctx.getString(R.string.days_value, fmt.decimal1(m.ageDays))),
-        ), hDp - 104)
+        ), options, 110)
         true
     }
 }
@@ -473,18 +493,18 @@ class SunWidget : BaseTideWidget() {
         val set = day[PhotoEvent.SUNSET]
         v.setTextViewText(R.id.port, d.port.name)
         v.setImageViewBitmap(R.id.hero_img, WidgetArt.dot(0xFFFFB45C.toInt(), (16 * density).toInt()))
+        v.fitHero(options)
         v.setTextViewText(R.id.big, "${t(rise)} → ${t(set)}")
         v.setTextViewText(R.id.sub, if (rise != null && set != null) {
             val len = Duration.between(rise, set)
             ctx.getString(R.string.daylight) + " " + ctx.getString(R.string.hours_minutes, len.toHours().toInt(), (len.toMinutes() % 60).toInt())
         } else "")
-        val (_, hDp) = sizeDp(options, 250, 180)
         v.rows(ctx, listOf(
             WidgetRow(ctx.getString(R.string.row_sunrise), t(rise) + (day.sunriseAzimuthDeg?.let { " · " + fmt.azimuth(it) } ?: "")),
             WidgetRow(ctx.getString(R.string.row_noon), t(day.solarNoon) + " · " + fmt.degrees(day.noonAltitudeDeg)),
             WidgetRow(ctx.getString(R.string.row_sunset), t(set) + (day.sunsetAzimuthDeg?.let { " · " + fmt.azimuth(it) } ?: "")),
             WidgetRow(ctx.getString(R.string.row_golden_evening), "${t(day[PhotoEvent.GOLDEN_EVENING_START])} → ${t(day[PhotoEvent.BLUE_EVENING_START])}", true),
-        ), hDp - 96)
+        ), options, 96)
         true
     }
 }

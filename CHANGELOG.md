@@ -4,6 +4,11 @@ Chaque version publiée devient une [release GitHub](https://github.com/crapougn
 La section du haut décrit la prochaine version : elle est publiée automatiquement à la fusion dans `main`
 (numéro de version = numéro de build, « 1.N »). Une nouvelle section = une nouvelle release.
 
+## Widgets plus lisibles sur petite taille (8 décembre 2026)
+
+- Widgets étroits (2 colonnes) : textes ajustés pour ne plus être tronqués (Lune, Soleil, Coefficients…).
+- Plus jamais de ligne coupée à moitié en bas d'un widget : seules les lignes qui tiennent entièrement sont affichées.
+
 ## Widgets, accueil personnalisable et animations (8 décembre 2026)
 
 **7 nouveaux widgets pour l'écran d'accueil** (9 au total), tous calculés sur le téléphone, sans Internet :
