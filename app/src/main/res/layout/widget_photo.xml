@@ -2,12 +2,12 @@
 <!-- Widget « Heure bleue et heure dorée ». Les textes par défaut servent d'aperçu dans le sélecteur. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
-    style="@style/Widget.Tide.Root">
+    style="@style/TideWidget_Root">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:orientation="horizontal">
-        <TextView android:id="@+id/title" style="@style/Widget.Tide.Title" android:text="Photo et lumière" />
-        <TextView android:id="@+id/port" style="@style/Widget.Tide.Port" android:text="Brest" />
+        <TextView android:id="@+id/title" style="@style/TideWidget_Title" android:text="Photo et lumière" />
+        <TextView android:id="@+id/port" style="@style/TideWidget_Port" android:text="Brest" />
     </LinearLayout>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -16,8 +16,8 @@
             android:layout_marginEnd="10dp" android:src="@drawable/widget_dot_preview" android:scaleType="fitCenter" android:importantForAccessibility="no" />
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:orientation="vertical">
-            <TextView android:id="@+id/big" style="@style/Widget.Tide.Big" android:text="Plein jour" />
-            <TextView android:id="@+id/sub" style="@style/Widget.Tide.Sub" android:text="Heure dorée du soir à 16:02" />
+            <TextView android:id="@+id/big" style="@style/TideWidget_Big" android:text="Plein jour" />
+            <TextView android:id="@+id/sub" style="@style/TideWidget_Sub" android:text="Heure dorée du soir à 16:02" />
         </LinearLayout>
     </LinearLayout>
     <ImageView android:id="@+id/timeline" android:layout_width="match_parent" android:layout_height="14dp"
@@ -26,21 +26,21 @@
 
     <LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="6dp" android:orientation="vertical">
-        <LinearLayout style="@style/Widget.Tide.Row">
-            <TextView style="@style/Widget.Tide.RowLabel" android:text="Heure bleue (matin)" />
-            <TextView style="@style/Widget.Tide.RowValue" android:text="08:05 → 08:17" />
+        <LinearLayout style="@style/TideWidget_Row">
+            <TextView style="@style/TideWidget_RowLabel" android:text="Heure bleue (matin)" />
+            <TextView style="@style/TideWidget_RowValue" android:text="08:05 → 08:17" />
         </LinearLayout>
-        <LinearLayout style="@style/Widget.Tide.Row">
-            <TextView style="@style/Widget.Tide.RowLabel" android:text="Heure dorée (matin)" />
-            <TextView style="@style/Widget.Tide.RowValue" android:text="08:17 → 09:41" />
+        <LinearLayout style="@style/TideWidget_Row">
+            <TextView style="@style/TideWidget_RowLabel" android:text="Heure dorée (matin)" />
+            <TextView style="@style/TideWidget_RowValue" android:text="08:17 → 09:41" />
         </LinearLayout>
-        <LinearLayout style="@style/Widget.Tide.Row">
-            <TextView style="@style/Widget.Tide.RowLabel" android:text="Heure dorée (soir)" />
-            <TextView style="@style/Widget.Tide.RowValue" android:text="16:02 → 17:26" android:textColor="@color/cyan" />
+        <LinearLayout style="@style/TideWidget_Row">
+            <TextView style="@style/TideWidget_RowLabel" android:text="Heure dorée (soir)" />
+            <TextView style="@style/TideWidget_RowValue" android:text="16:02 → 17:26" android:textColor="@color/cyan" />
         </LinearLayout>
-        <LinearLayout style="@style/Widget.Tide.Row">
-            <TextView style="@style/Widget.Tide.RowLabel" android:text="Heure bleue (soir)" />
-            <TextView style="@style/Widget.Tide.RowValue" android:text="17:26 → 17:38" android:textColor="@color/cyan" />
+        <LinearLayout style="@style/TideWidget_Row">
+            <TextView style="@style/TideWidget_RowLabel" android:text="Heure bleue (soir)" />
+            <TextView style="@style/TideWidget_RowValue" android:text="17:26 → 17:38" android:textColor="@color/cyan" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

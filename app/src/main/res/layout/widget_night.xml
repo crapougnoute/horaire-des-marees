@@ -2,12 +2,12 @@
 <!-- Widget « Nuit noire ». Les textes par défaut servent d'aperçu dans le sélecteur. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
-    style="@style/Widget.Tide.Root">
+    style="@style/TideWidget_Root">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:orientation="horizontal">
-        <TextView android:id="@+id/title" style="@style/Widget.Tide.Title" android:text="Nuit noire" />
-        <TextView android:id="@+id/port" style="@style/Widget.Tide.Port" android:text="Brest" />
+        <TextView android:id="@+id/title" style="@style/TideWidget_Title" android:text="Nuit noire" />
+        <TextView android:id="@+id/port" style="@style/TideWidget_Port" android:text="Brest" />
     </LinearLayout>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -16,28 +16,28 @@
             android:layout_marginEnd="10dp" android:src="@drawable/ic_moon" android:scaleType="fitCenter" android:importantForAccessibility="no" />
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:orientation="vertical">
-            <TextView android:id="@+id/big" style="@style/Widget.Tide.Big" android:text="19:12 → 06:31" />
-            <TextView android:id="@+id/sub" style="@style/Widget.Tide.Sub" android:text="Dernier croissant · 38 %" />
+            <TextView android:id="@+id/big" style="@style/TideWidget_Big" android:text="19:12 → 06:31" />
+            <TextView android:id="@+id/sub" style="@style/TideWidget_Sub" android:text="Dernier croissant · 38 %" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="6dp" android:orientation="vertical">
-        <LinearLayout style="@style/Widget.Tide.Row">
-            <TextView style="@style/Widget.Tide.RowLabel" android:text="Nuit noire dès" />
-            <TextView style="@style/Widget.Tide.RowValue" android:text="18:47" />
+        <LinearLayout style="@style/TideWidget_Row">
+            <TextView style="@style/TideWidget_RowLabel" android:text="Nuit noire dès" />
+            <TextView style="@style/TideWidget_RowValue" android:text="18:47" />
         </LinearLayout>
-        <LinearLayout style="@style/Widget.Tide.Row">
-            <TextView style="@style/Widget.Tide.RowLabel" android:text="Fin nuit noire" />
-            <TextView style="@style/Widget.Tide.RowValue" android:text="06:58" />
+        <LinearLayout style="@style/TideWidget_Row">
+            <TextView style="@style/TideWidget_RowLabel" android:text="Fin nuit noire" />
+            <TextView style="@style/TideWidget_RowValue" android:text="06:58" />
         </LinearLayout>
-        <LinearLayout style="@style/Widget.Tide.Row">
-            <TextView style="@style/Widget.Tide.RowLabel" android:text="Lever de lune" />
-            <TextView style="@style/Widget.Tide.RowValue" android:text="02:14" />
+        <LinearLayout style="@style/TideWidget_Row">
+            <TextView style="@style/TideWidget_RowLabel" android:text="Lever de lune" />
+            <TextView style="@style/TideWidget_RowValue" android:text="02:14" />
         </LinearLayout>
-        <LinearLayout style="@style/Widget.Tide.Row">
-            <TextView style="@style/Widget.Tide.RowLabel" android:text="Coucher de lune" />
-            <TextView style="@style/Widget.Tide.RowValue" android:text="13:40" />
+        <LinearLayout style="@style/TideWidget_Row">
+            <TextView style="@style/TideWidget_RowLabel" android:text="Coucher de lune" />
+            <TextView style="@style/TideWidget_RowValue" android:text="13:40" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

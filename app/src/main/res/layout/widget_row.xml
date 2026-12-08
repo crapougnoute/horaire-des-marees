@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Une ligne « libellé — valeur », ajoutée dynamiquement dans les widgets. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.Tide.Row">
-    <TextView android:id="@+id/label" style="@style/Widget.Tide.RowLabel" />
-    <TextView android:id="@+id/value" style="@style/Widget.Tide.RowValue" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/TideWidget_Row">
+    <TextView android:id="@+id/label" style="@style/TideWidget_RowLabel" />
+    <TextView android:id="@+id/value" style="@style/TideWidget_RowValue" />
 </LinearLayout>
