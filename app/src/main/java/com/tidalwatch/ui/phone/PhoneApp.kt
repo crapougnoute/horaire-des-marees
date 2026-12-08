@@ -6,6 +6,25 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import com.tidalwatch.ui.viewmodel.LocateState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,7 +65,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,7 +87,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tidalwatch.BuildConfig
@@ -99,12 +116,6 @@ import com.tidalwatch.appContainer
 import com.tidalwatch.update.UpdateState
 import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationDrawerItemDefaults
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.ui.BiasAlignment
 import com.tidalwatch.core.astro.SkyCalculator
 import com.tidalwatch.ui.components.LightTimeline
@@ -144,13 +155,16 @@ fun PhoneTheme(dark: Boolean, reduceMotion: Boolean, content: @Composable () -> 
     }
 }
 
-/** Rubriques du menu (hamburger en haut à gauche). */
-enum class PhonePage(val title: Int, val icon: Int) {
-    HOME(R.string.menu_home, R.drawable.ic_home),
-    TIDES(R.string.menu_tides, R.drawable.ic_wave),
-    PHOTO(R.string.menu_photo, R.drawable.ic_camera),
-    MOON(R.string.menu_moon_only, R.drawable.ic_moon),
-    SETTINGS(R.string.menu_settings, R.drawable.ic_settings),
+/**
+ * Onglets de la barre de navigation inférieure (ex-menu hamburger) : [title] en grand en haut de page,
+ * [tab] sous l'icône. Le choix du port, ancienne entrée du menu, est dans l'en-tête et dans Réglages.
+ */
+enum class PhonePage(val title: Int, val tab: Int, val icon: Int) {
+    HOME(R.string.menu_home, R.string.menu_home, R.drawable.ic_home),
+    TIDES(R.string.menu_tides, R.string.menu_tides, R.drawable.ic_wave),
+    PHOTO(R.string.menu_photo, R.string.tab_photo, R.drawable.ic_camera),
+    MOON(R.string.menu_moon, R.string.menu_moon_only, R.drawable.ic_moon),
+    SETTINGS(R.string.menu_settings, R.string.tab_settings, R.drawable.ic_settings),
 }
 
 /** Blocs de l'accueil, dans l'ordre par défaut ; l'utilisateur peut les réordonner. */
@@ -178,32 +192,45 @@ enum class HomeBlock(val title: Int, val shownByDefault: Boolean = true) {
     }
 }
 
-/** Téléphone : menu latéral par rubrique, accueil personnalisable. */
+/**
+ * Téléphone : barre d'onglets en bas, accueil personnalisable.
+ * Chaque onglet garde son défilement et ses choix (jour affiché…) quand on passe d'un onglet à l'autre ;
+ * toucher l'onglet déjà ouvert remonte en haut de la page ; « retour » ramène à l'accueil.
+ */
 @Composable
 fun PhoneHome(
     state: TideUiState?,
     settingsVm: SettingsViewModel,
     portsVm: PortsViewModel,
     startPage: PhonePage = PhonePage.HOME,
-    startWithMenuOpen: Boolean = false,
     startOrganizing: Boolean = false,
     requestedPage: PhonePage? = null,
     onPageShown: () -> Unit = {},
 ) {
     val c = LocalTidalColors.current
+    val reduce = LocalReduceMotion.current
     var pickPort by rememberSaveable { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf(startPage) }
     var organize by rememberSaveable { mutableStateOf(startOrganizing) }
-    val drawer = rememberDrawerState(if (startWithMenuOpen) DrawerValue.Open else DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val settings by settingsVm.settings.collectAsStateWithLifecycle()
+    val tabs = rememberSaveableStateHolder()
+    val lists = PhonePage.entries.associateWith { rememberLazyListState() }
+
+    fun open(p: PhonePage) {
+        if (p == page) {
+            // Onglet déjà ouvert : retour en haut (comportement iOS), sans recharger la page.
+            scope.launch { if (reduce) lists.getValue(p).scrollToItem(0) else lists.getValue(p).animateScrollToItem(0) }
+        } else {
+            page = p
+        }
+        if (p != PhonePage.HOME) organize = false
+    }
 
     // Appui sur un widget : ouvre directement la rubrique correspondante.
     LaunchedEffect(requestedPage) {
         if (requestedPage != null) {
             page = requestedPage
             organize = false
-            drawer.close()
             onPageShown()
         }
     }
@@ -212,108 +239,115 @@ fun PhoneHome(
         if (organize) organize = false else page = PhonePage.HOME
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawer,
-        drawerContent = {
-            ModalDrawerSheet(drawerContainerColor = c.surface) {
-                Column(
-                    Modifier.padding(12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                        .background(Brush.linearGradient(listOf(c.accent.copy(alpha = 0.35f), c.surfaceHigh)))
-                        .padding(horizontal = 18.dp, vertical = 20.dp),
-                ) {
-                    Text(stringResource(R.string.app_name), color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    state?.port?.let { Text(it.name + " · " + it.zone, color = c.textMuted, fontSize = 14.sp, maxLines = 1) }
-                }
-                PhonePage.entries.forEach { p ->
-                    DrawerItem(p.title, p.icon, selected = p == page) {
-                        page = p
-                        organize = false
-                        scope.launch { drawer.close() }
-                    }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 8.dp, horizontal = 24.dp), color = c.grid)
-                DrawerItem(R.string.menu_ports, R.drawable.ic_pin, selected = false) {
-                    pickPort = true
-                    scope.launch { drawer.close() }
-                }
-            }
-        },
-    ) {
-        Scaffold(containerColor = c.backgroundBottom) { insets ->
-            Box(
-                Modifier.fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(c.backgroundTop, c.backgroundBottom)))
-                    .padding(insets),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
-                    Header(
-                        title = stringResource(page.title),
-                        state = state,
-                        onMenu = { scope.launch { drawer.open() } },
-                        onPickPort = { pickPort = true },
-                    )
-                    // Une liste par rubrique (clé = rubrique) : chaque changement de page rejoue l'apparition des cartes.
-                    key(page, organize) {
-                        LazyColumn(
-                            Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            item(key = "update") { UpdateBanner(showIdle = false) }
-                            fun card(key: String, index: Int, content: @Composable () -> Unit) =
-                                item(key = key) { Box(Modifier.animateItem().enterAnimation(index)) { content() } }
-                            when (page) {
-                                PhonePage.HOME -> {
-                                    val blocks = HomeBlock.ordered(settings.homeOrder)
-                                    val hidden = HomeBlock.hidden(settings.homeHidden)
-                                    if (organize) {
-                                        card("organize", 0) {
-                                            OrganizeCard(
-                                                blocks, hidden, onDone = { organize = false },
-                                                onChange = { order, h -> settingsVm.setHomeLayout(order.map(HomeBlock::name), h.map(HomeBlock::name).toSet()) },
-                                            )
-                                        }
-                                    } else if (state != null) {
-                                        val visible = blocks.filter { it !in hidden }
-                                        if (visible.isEmpty()) card("empty", 0) { PhoneCard { Text(stringResource(R.string.home_empty), color = c.textMuted, fontSize = 15.sp) } }
-                                        visible.forEachIndexed { i, b -> card(b.name, i) { HomeBlockContent(b, state) } }
-                                        item(key = "organize_button") {
-                                            TextButton(onClick = { organize = true }, modifier = Modifier.fillMaxWidth()) {
-                                                Icon(painterResource(R.drawable.ic_list), null, Modifier.size(18.dp), tint = c.accent)
-                                                Spacer(Modifier.width(6.dp))
-                                                Text(stringResource(R.string.organize), color = c.accent)
-                                            }
-                                        }
-                                    }
-                                }
-                                PhonePage.TIDES -> if (state != null) {
-                                    card("hero", 0) { HeroCard(state) }
-                                    if (state.load.data != null) {
-                                        card("chart", 1) { ChartCard(state) }
-                                        card("coefs", 2) { CoefficientsCard(state) }
-                                        card("upcoming", 3) { UpcomingCard(state) }
-                                    }
-                                }
-                                PhonePage.PHOTO -> if (state != null) {
-                                    card("photo", 0) { PhotoDayCard(state) }
-                                    card("sun", 1) { SunCard(state) }
-                                    card("night", 2) { NightSkyCard(state) }
-                                    card("moon", 3) { MoonSunCard(state) }
-                                }
-                                PhonePage.MOON -> if (state != null) {
-                                    card("moon", 0) { MoonSunCard(state) }
-                                    card("night", 1) { NightSkyCard(state) }
-                                }
-                                PhonePage.SETTINGS -> card("settings", 0) { SettingsCard(state, settingsVm) }
-                            }
-                        }
+    Scaffold(
+        containerColor = c.backgroundBottom,
+        bottomBar = { BottomTabBar(page, ::open) },
+    ) { insets ->
+        Box(
+            Modifier.fillMaxSize()
+                .background(Brush.verticalGradient(listOf(c.backgroundTop, c.backgroundBottom)))
+                .padding(top = insets.calculateTopPadding()),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
+                Header(page, state, onPickPort = { pickPort = true })
+                AnimatedContent(
+                    targetState = page,
+                    transitionSpec = {
+                        if (reduce) EnterTransition.None togetherWith ExitTransition.None
+                        else fadeIn(tween(220, delayMillis = 60)) + scaleIn(tween(220, delayMillis = 60), initialScale = 0.985f) togetherWith fadeOut(tween(90))
+                    },
+                    label = "tab",
+                ) { p ->
+                    tabs.SaveableStateProvider(p.name) {
+                        PageList(
+                            p, state, settingsVm, organize, lists.getValue(p),
+                            bottom = insets.calculateBottomPadding(),
+                            setOrganize = { organize = it; if (it) page = PhonePage.HOME },
+                            onPickPort = { pickPort = true },
+                        )
                     }
                 }
             }
         }
     }
     if (pickPort) PortPicker(portsVm, onDismiss = { pickPort = false })
+}
+
+/** Contenu défilant d'un onglet. */
+@Composable
+private fun PageList(
+    page: PhonePage,
+    state: TideUiState?,
+    settingsVm: SettingsViewModel,
+    organize: Boolean,
+    list: LazyListState,
+    bottom: Dp,
+    setOrganize: (Boolean) -> Unit,
+    onPickPort: () -> Unit,
+) {
+    val c = LocalTidalColors.current
+    val settings by settingsVm.settings.collectAsStateWithLifecycle()
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        state = list,
+        // Marge basse = barre d'onglets + barre système : le dernier élément n'est jamais masqué.
+        contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.xs, bottom = bottom + Space.xl),
+        verticalArrangement = Arrangement.spacedBy(Space.cardGap),
+    ) {
+        item(key = "update") { UpdateBanner(showIdle = false) }
+        fun card(key: String, index: Int, content: @Composable () -> Unit) =
+            item(key = key) { Box(Modifier.animateItem().enterAnimation(index)) { content() } }
+        when (page) {
+            PhonePage.HOME -> {
+                val blocks = HomeBlock.ordered(settings.homeOrder)
+                val hidden = HomeBlock.hidden(settings.homeHidden)
+                if (organize) {
+                    card("organize", 0) {
+                        OrganizeCard(
+                            blocks, hidden, onDone = { setOrganize(false) },
+                            onChange = { order, h -> settingsVm.setHomeLayout(order.map(HomeBlock::name), h.map(HomeBlock::name).toSet()) },
+                        )
+                    }
+                } else if (state != null) {
+                    val visible = blocks.filter { it !in hidden }
+                    if (visible.isEmpty()) card("empty", 0) { PhoneCard { Text(stringResource(R.string.home_empty), color = c.textMuted, style = PhoneType.body) } }
+                    visible.forEachIndexed { i, b -> card(b.name, i) { HomeBlockContent(b, state) } }
+                    item(key = "organize_button") {
+                        TextButton(onClick = { setOrganize(true) }, modifier = Modifier.fillMaxWidth().heightIn(min = Space.touch)) {
+                            Icon(painterResource(R.drawable.ic_list), null, Modifier.size(18.dp), tint = c.accent)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.organize_home), color = c.accent, style = PhoneType.bodyStrong)
+                        }
+                    }
+                }
+            }
+            PhonePage.TIDES -> if (state != null) {
+                card("hero", 0) { HeroCard(state) }
+                if (state.load.data != null) {
+                    card("chart", 1) { ChartCard(state) }
+                    card("coefs", 2) { CoefficientsCard(state) }
+                    card("upcoming", 3) { UpcomingCard(state) }
+                }
+            }
+            PhonePage.PHOTO -> if (state != null) {
+                card("photo", 0) { PhotoDayCard(state) }
+                card("sun", 1) { SunCard(state) }
+                card("night", 2) { NightSkyCard(state) }
+                card("moon", 3) { MoonSunCard(state) }
+            }
+            PhonePage.MOON -> if (state != null) {
+                card("moon", 0) { MoonSunCard(state) }
+                card("night", 1) { NightSkyCard(state) }
+            }
+            PhonePage.SETTINGS -> {
+                card("port", 0) { PortSettingsCard(state, onPickPort, onOrganize = { setOrganize(true) }) }
+                card("display", 1) { DisplaySettingsCard(settingsVm) }
+                card("alerts", 2) { AlertSettingsCard(settingsVm) }
+                card("about", 3) { AboutCard(state) }
+            }
+        }
+    }
 }
 
 @Composable
@@ -328,24 +362,6 @@ private fun HomeBlockContent(b: HomeBlock, state: TideUiState) {
         HomeBlock.SUN -> SunCard(state)
         HomeBlock.NIGHT_SKY -> NightSkyCard(state)
     }
-}
-
-@Composable
-private fun DrawerItem(label: Int, icon: Int, selected: Boolean, onClick: () -> Unit) {
-    val c = LocalTidalColors.current
-    NavigationDrawerItem(
-        label = { Text(stringResource(label), fontSize = 16.sp) },
-        icon = { Icon(painterResource(icon), null, Modifier.size(22.dp)) },
-        selected = selected,
-        onClick = onClick,
-        colors = NavigationDrawerItemDefaults.colors(
-            selectedContainerColor = c.accent.copy(alpha = 0.2f),
-            unselectedContainerColor = Color.Transparent,
-            selectedTextColor = c.text, unselectedTextColor = c.text,
-            selectedIconColor = c.accent, unselectedIconColor = c.textMuted,
-        ),
-        modifier = Modifier.padding(horizontal = 12.dp),
-    )
 }
 
 /**
@@ -418,18 +434,33 @@ private fun OrganizeCard(
     }
 }
 
+/** En-tête façon iOS : date du jour, grand titre de l'onglet et pastille du port (touchée = changer de port). */
 @Composable
-private fun Header(title: String, state: TideUiState?, onMenu: () -> Unit, onPickPort: () -> Unit) {
+private fun Header(page: PhonePage, state: TideUiState?, onPickPort: () -> Unit) {
     val c = LocalTidalColors.current
-    Row(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onMenu) {
-            Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.open_menu), tint = c.text)
+    val fmt = remember { TideFormat() }
+    Row(
+        Modifier.fillMaxWidth().padding(start = Space.xl, end = Space.m, top = Space.m, bottom = Space.s),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Column(Modifier.weight(1f)) {
+            if (state != null) {
+                Text(fmt.dayLong(state.now, state.port.timeZone).uppercase(), color = c.textMuted, style = PhoneType.overline, maxLines = 1)
+            }
+            RollingText(stringResource(page.title), c.text, PhoneType.largeTitle.fontSize, FontWeight.Bold, Modifier.semantics { heading() })
         }
-        RollingText(title, c.text, 20.sp, FontWeight.SemiBold, Modifier.weight(1f).semantics { heading() })
-        TextButton(onClick = onPickPort) {
+        Row(
+            Modifier.padding(bottom = 2.dp).heightIn(min = 40.dp).widthIn(max = 170.dp)
+                .clip(RoundedCornerShape(Radius.pill))
+                .background(c.surface.copy(alpha = if (c.isDark) 0.7f else 1f))
+                .border(1.dp, c.accent.copy(alpha = 0.35f), RoundedCornerShape(Radius.pill))
+                .clickable(onClickLabel = stringResource(R.string.change_port), onClick = onPickPort)
+                .padding(horizontal = Space.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(16.dp), tint = c.accent)
-            Spacer(Modifier.width(4.dp))
-            Text(state?.port?.name ?: "—", color = c.text, fontSize = 16.sp, maxLines = 1)
+            Spacer(Modifier.width(6.dp))
+            Text(state?.port?.name ?: "—", color = c.text, style = PhoneType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -444,7 +475,7 @@ private fun PhotoSummaryCard(state: TideUiState) {
     val sun = SkyCalculator.sun(state.now, port.latitude, port.longitude)
     val next = info.nextEvent(state.now)
     PhoneCard {
-        SectionTitle(stringResource(R.string.menu_photo))
+        SectionTitle(stringResource(R.string.menu_photo), R.drawable.ic_camera)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(14.dp).background(bandColor(SkyCalculator.band(sun.altitudeDeg)), RoundedCornerShape(7.dp)))
             Spacer(Modifier.width(8.dp))
@@ -519,32 +550,6 @@ private fun LightTimelineWithHours(state: TideUiState, day: LocalDate, now: Inst
 }
 
 @Composable
-internal fun PhoneCard(content: @Composable ColumnScope.() -> Unit) {
-    val c = LocalTidalColors.current
-    val shape = RoundedCornerShape(24.dp)
-    Card(
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = c.surface.copy(alpha = if (c.isDark) 0.82f else 1f)),
-        modifier = Modifier.fillMaxWidth()
-            // Ombre douce teintée (lueur turquoise en sombre, ombre bleutée en clair).
-            .shadow(
-                elevation = if (c.isDark) 14.dp else 8.dp, shape = shape,
-                ambientColor = if (c.isDark) c.accent.copy(alpha = 0.35f) else Brand.Night.copy(alpha = 0.25f),
-                spotColor = if (c.isDark) Color.Black else Brand.Night.copy(alpha = 0.3f),
-            )
-            // Liseré lumineux en haut de carte : effet de relief « verre ».
-            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (c.isDark) 0.10f else 0.6f), Color.Transparent)), shape)
-            .animateContentSize(),
-    ) { Column(Modifier.padding(18.dp), content = content) }
-}
-
-@Composable
-internal fun SectionTitle(text: String) {
-    Text(text.uppercase(), color = LocalTidalColors.current.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
-    Spacer(Modifier.height(10.dp))
-}
-
-@Composable
 private fun HeroCard(state: TideUiState) {
     val c = LocalTidalColors.current
     val fmt = remember { TideFormat() }
@@ -579,15 +584,16 @@ private fun HeroCard(state: TideUiState) {
             }
         }
         val coef = if (state.settings.showCoefficients) TideCalculator.dayCoefficient(state.today, zone, state.load.data!!.events) else null
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            if (coef != null) Text(stringResource(R.string.coef_value, coef), color = c.text, fontSize = 15.sp)
-            MoonGlyph(state.moon.elongationDeg, Modifier.size(22.dp), glow = false)
+        // Trois repères d'un coup d'œil : coefficient, lune, l'autre marée à venir.
+        Row(Modifier.fillMaxWidth().padding(top = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            if (coef != null) StatTile(stringResource(R.string.coef_short), "$coef", valueColor = if (coef >= 95) c.alert else c.text)
+            StatTile(stringResource(R.string.moon_short), fmt.percent(state.moon.illumination), leading = {
+                MoonGlyph(state.moon.elongationDeg, Modifier.size(18.dp), glow = false)
+                Spacer(Modifier.width(6.dp))
+            })
             val other = if (next.type == TideType.HIGH) snap.nextLow else snap.nextHigh
             if (other != null) {
-                Text(
-                    stringResource(if (other.type == TideType.HIGH) R.string.pm_short else R.string.bm_short) + " " + fmt.time(other.time, zone),
-                    color = c.text, fontSize = 15.sp,
-                )
+                StatTile(stringResource(if (other.type == TideType.HIGH) R.string.pm_short else R.string.bm_short), fmt.time(other.time, zone))
             }
         }
     }
@@ -640,7 +646,7 @@ private fun UpcomingCard(state: TideUiState) {
     val zone = state.port.timeZone
     val events = state.load.data!!.events.filter { it.time.isAfter(state.now) }.take(8)
     PhoneCard {
-        SectionTitle(stringResource(R.string.menu_upcoming))
+        SectionTitle(stringResource(R.string.menu_upcoming), R.drawable.ic_list)
         var lastDay = ""
         events.forEach { e ->
             val dayLabel = when (e.time.atZone(zone).toLocalDate()) {
@@ -650,12 +656,17 @@ private fun UpcomingCard(state: TideUiState) {
             }
             if (dayLabel != lastDay) {
                 if (lastDay.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 6.dp), color = c.grid)
-                Text(dayLabel, color = c.textMuted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp))
+                Text(dayLabel.replaceFirstChar { it.uppercase() }, color = c.textMuted, style = PhoneType.callout.copy(fontWeight = FontWeight.Medium), modifier = Modifier.padding(vertical = 4.dp))
                 lastDay = dayLabel
             }
             val high = e.type == TideType.HIGH
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(fmt.time(e.time, zone), color = c.text, fontSize = 20.sp, modifier = Modifier.width(72.dp))
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painterResource(if (high) R.drawable.ic_tide_up else R.drawable.ic_tide_down), null,
+                    Modifier.size(20.dp), tint = if (high) c.accentBright else c.textMuted,
+                )
+                Spacer(Modifier.width(Space.m))
+                Text(fmt.time(e.time, zone), color = c.text, style = PhoneType.title.copy(fontFeatureSettings = "tnum"), modifier = Modifier.width(72.dp))
                 Text(
                     stringResource(if (high) R.string.high_tide else R.string.low_tide),
                     color = if (high) c.accentBright else c.textMuted, fontSize = 15.sp, modifier = Modifier.weight(1f),
@@ -679,7 +690,7 @@ private fun MoonSunCard(state: TideUiState) {
     val moon = state.moon
     val zone = state.port.timeZone
     PhoneCard {
-        SectionTitle(stringResource(R.string.menu_moon))
+        SectionTitle(stringResource(R.string.menu_moon), R.drawable.ic_moon)
         Row(verticalAlignment = Alignment.CenterVertically) {
             MoonGlyph(moon.elongationDeg, Modifier.size(64.dp))
             Spacer(Modifier.width(14.dp))
@@ -704,20 +715,33 @@ private fun MoonSunCard(state: TideUiState) {
     }
 }
 
+/** Réglages, carte 1 : port principal et organisation de l'accueil (ex-entrées du menu). */
 @Composable
-internal fun InfoLine(label: String, value: String, highlight: Boolean = false) {
-    val c = LocalTidalColors.current
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, color = c.textMuted, fontSize = 15.sp)
-        Spacer(Modifier.width(12.dp))
-        Text(value, color = if (highlight) c.accentBright else c.text, fontSize = 15.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+private fun PortSettingsCard(state: TideUiState?, onPickPort: () -> Unit, onOrganize: () -> Unit) {
+    PhoneCard(padding = Space.l) {
+        SectionTitle(stringResource(R.string.main_port), R.drawable.ic_pin)
+        NavRow(
+            R.drawable.ic_pin, state?.port?.name ?: stringResource(R.string.change_port),
+            subtitle = state?.let { s -> s.load.data?.sourceStationName?.let { stringResource(R.string.station) + " : " + it } ?: s.port.zone },
+            onClick = onPickPort,
+        )
+        NavRow(R.drawable.ic_list, stringResource(R.string.organize_home), stringResource(R.string.organize_home_desc), onClick = onOrganize)
     }
 }
 
 @Composable
-private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
+private fun DisplaySettingsCard(vm: SettingsViewModel) {
+    val s by vm.settings.collectAsStateWithLifecycle()
+    PhoneCard(padding = Space.l) {
+        SectionTitle(stringResource(R.string.display), R.drawable.ic_settings)
+        SwitchLine(stringResource(R.string.dark_theme), s.darkTheme, vm::setDarkTheme)
+        SwitchLine(stringResource(R.string.show_coefficients), s.showCoefficients, vm::setShowCoefficients)
+    }
+}
+
+@Composable
+private fun AlertSettingsCard(vm: SettingsViewModel) {
     val c = LocalTidalColors.current
-    val fmt = remember { TideFormat() }
     val s by vm.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Les alertes nécessitent la permission de notifications (Android 13+).
@@ -735,12 +759,8 @@ private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
             setter(on)
         }
     }
-    PhoneCard {
-        SectionTitle(stringResource(R.string.menu_settings))
-        SwitchLine(stringResource(R.string.dark_theme), s.darkTheme, vm::setDarkTheme)
-        SwitchLine(stringResource(R.string.show_coefficients), s.showCoefficients, vm::setShowCoefficients)
-        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = c.grid)
-        SectionTitle(stringResource(R.string.alerts))
+    PhoneCard(padding = Space.l) {
+        SectionTitle(stringResource(R.string.alerts), R.drawable.ic_tide_up)
         SwitchLine(stringResource(R.string.alert_high), s.alertHigh) { alert(vm::setAlertHigh, it) }
         if (s.alertHigh) ChoiceLine(stringResource(R.string.alert_lead), leadText(s.alertHighLeadMin), vm::cycleHighLead)
         SwitchLine(stringResource(R.string.alert_low), s.alertLow) { alert(vm::setAlertLow, it) }
@@ -748,11 +768,9 @@ private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
         if (s.showCoefficients) {
             SwitchLine(stringResource(R.string.alert_coef), s.alertCoef) { alert(vm::setAlertCoef, it) }
             if (s.alertCoef) {
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.alert_coef_threshold), color = c.textMuted, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { vm.changeCoefThreshold(-5) }) { Text("−", color = c.accent, fontSize = 20.sp) }
-                    Text("${s.coefThreshold}", color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                    TextButton(onClick = { vm.changeCoefThreshold(5) }) { Text("+", color = c.accent, fontSize = 20.sp) }
+                Row(Modifier.fillMaxWidth().padding(start = Space.l), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.alert_coef_threshold), color = c.textMuted, style = PhoneType.callout, modifier = Modifier.weight(1f))
+                    Stepper(s.coefThreshold, onMinus = { vm.changeCoefThreshold(-5) }, onPlus = { vm.changeCoefThreshold(5) })
                 }
                 ChoiceLine(stringResource(R.string.alert_hour), stringResource(R.string.hour_value, s.coefAlertHour), vm::cycleCoefHour)
             }
@@ -760,24 +778,45 @@ private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
         SwitchLine(stringResource(R.string.alert_daily), s.alertDaily) { alert(vm::setAlertDaily, it) }
         if (s.alertDaily) ChoiceLine(stringResource(R.string.alert_daily_hour), stringResource(R.string.hour_value, s.dailyHour), vm::cycleDailyHour)
         SwitchLine(stringResource(R.string.quiet_night), s.quietNight, vm::setQuietNight)
-        if (s.quietNight) Text(stringResource(R.string.quiet_night_desc), color = c.textMuted, fontSize = 13.sp)
-        Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.alerts_note), color = c.textMuted, fontSize = 12.sp)
-        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = c.grid)
-        state?.load?.data?.sourceStationName?.let { InfoLine(stringResource(R.string.station), it) }
+        if (s.quietNight) Text(stringResource(R.string.quiet_night_desc), color = c.textMuted, style = PhoneType.caption)
+        Spacer(Modifier.height(Space.s))
+        Text(stringResource(R.string.alerts_note), color = c.textMuted, style = PhoneType.caption)
+    }
+}
+
+/** Seuil réglable : boutons − / + ronds de part et d'autre de la valeur. */
+@Composable
+private fun Stepper(value: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
+    val c = LocalTidalColors.current
+    Row(
+        Modifier.clip(RoundedCornerShape(Radius.pill)).background(c.surfaceHigh.copy(alpha = if (c.isDark) 0.6f else 1f)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onMinus) { Text("−", color = c.accent, fontSize = 20.sp) }
+        Text("$value", color = c.text, style = PhoneType.headline.copy(fontFeatureSettings = "tnum"))
+        IconButton(onClick = onPlus) { Text("+", color = c.accent, fontSize = 20.sp) }
+    }
+}
+
+@Composable
+private fun AboutCard(state: TideUiState?) {
+    val c = LocalTidalColors.current
+    val fmt = remember { TideFormat() }
+    PhoneCard(padding = Space.l) {
+        SectionTitle(stringResource(R.string.about))
         InfoLine(stringResource(R.string.version), BuildConfig.VERSION_NAME)
         UpdateBanner(showIdle = true)
         val uri = LocalUriHandler.current
         TextButton(onClick = { runCatching { uri.openUri(RELEASES_URL) } }) {
-            Text(stringResource(R.string.version_history), color = c.accent)
+            Text(stringResource(R.string.version_history), color = c.accent, style = PhoneType.bodyStrong)
         }
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.source_note), color = c.textMuted, fontSize = 12.sp)
-        Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.coef_note), color = c.textMuted, fontSize = 12.sp)
+        Spacer(Modifier.height(Space.s))
+        Text(stringResource(R.string.source_note), color = c.textMuted, style = PhoneType.caption)
+        Spacer(Modifier.height(Space.xs))
+        Text(stringResource(R.string.coef_note), color = c.textMuted, style = PhoneType.caption)
         state?.load?.data?.let { d ->
-            Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.last_update, fmt.dayShort(d.fetchedAt, state.port.timeZone), fmt.time(d.fetchedAt, state.port.timeZone)), color = c.textMuted, fontSize = 12.sp)
+            Spacer(Modifier.height(Space.xs))
+            Text(stringResource(R.string.last_update, fmt.dayShort(d.fetchedAt, state.port.timeZone), fmt.time(d.fetchedAt, state.port.timeZone)), color = c.textMuted, style = PhoneType.caption)
         }
     }
 }
@@ -786,9 +825,12 @@ private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
 @Composable
 private fun ChoiceLine(label: String, value: String, onClick: () -> Unit) {
     val c = LocalTidalColors.current
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = c.textMuted, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Text(value, color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Space.touch).clip(RoundedCornerShape(Radius.control)).clickable(onClick = onClick).padding(start = Space.l),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = c.textMuted, style = PhoneType.callout, modifier = Modifier.weight(1f))
+        Text(value, color = c.accent, style = PhoneType.bodyStrong)
         Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(18.dp), tint = c.accent)
     }
 }
@@ -796,9 +838,13 @@ private fun ChoiceLine(label: String, value: String, onClick: () -> Unit) {
 @Composable
 private fun SwitchLine(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val c = LocalTidalColors.current
-    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = c.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = c.accent))
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = c.text, style = PhoneType.body, modifier = Modifier.weight(1f))
+        // Le Switch suit la ligne entière (toggleable) : une seule cible pour TalkBack.
+        Switch(checked, null, colors = SwitchDefaults.colors(checkedTrackColor = c.accent, checkedThumbColor = Color.White))
     }
 }
 
@@ -849,49 +895,108 @@ private fun UpdateBanner(showIdle: Boolean) {
     }
 }
 
-/** Choix du port : recherche, port le plus proche (GPS facultatif), liste. */
+/**
+ * Choix du port, en feuille glissée depuis le bas : recherche, port le plus proche (GPS facultatif),
+ * favoris (étoile), puis tous les ports.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PortPicker(vm: PortsViewModel, onDismiss: () -> Unit) {
     val c: TidalColors = LocalTidalColors.current
     val ui by vm.state.collectAsStateWithLifecycle()
-    var query by rememberSaveable { mutableStateOf("") }
+    val locate by vm.locate.collectAsStateWithLifecycle()
+    var query by rememberSaveable { mutableStateOf(ui.query) }
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) vm.locateNearest()
+    }
+    LaunchedEffect(Unit) { vm.resetLocate() }
     fun pick(p: Port) {
         val target = if (p.dataAvailable) p else p.alternativeId?.let { PortCatalog.byId(it) } ?: return
         vm.select(target)
-        onDismiss()
+        scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() }
     }
-    Dialog(onDismissRequest = onDismiss) {
-        Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = c.surface)) {
-            Column(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.menu_ports), color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it; vm.setQuery(it) },
-                    placeholder = { Text(stringResource(R.string.search_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    items(ui.results, key = { it.id }) { p ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable { pick(p) }.padding(vertical = 10.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(p.name, color = if (p.dataAvailable) c.text else c.textMuted, fontSize = 16.sp)
-                                Text(
-                                    if (p.dataAvailable) p.zone
-                                    else p.alternativeId?.let { PortCatalog.byId(it) }?.let { stringResource(R.string.use_alternative, it.name) } ?: stringResource(R.string.no_station_short),
-                                    color = c.textMuted, fontSize = 13.sp,
-                                )
-                            }
-                            if (p.id == ui.selectedId) Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(16.dp), tint = c.accent)
-                        }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss, sheetState = sheet, containerColor = c.surface,
+        shape = RoundedCornerShape(topStart = Radius.card, topEnd = Radius.card),
+    ) {
+        Column(Modifier.padding(horizontal = Space.l)) {
+            Text(stringResource(R.string.menu_ports), color = c.text, style = PhoneType.title)
+            Spacer(Modifier.height(Space.m))
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it; vm.setQuery(it) },
+                placeholder = { Text(stringResource(R.string.search_hint)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp), tint = c.textMuted) },
+                trailingIcon = if (query.isNotEmpty()) {
+                    { IconButton(onClick = { query = ""; vm.setQuery("") }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.clear_search), tint = c.textMuted) } }
+                } else null,
+                singleLine = true,
+                shape = RoundedCornerShape(Radius.control),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(Space.s))
+            NavRow(
+                R.drawable.ic_pin, stringResource(R.string.nearest_port),
+                subtitle = when (val l = locate) {
+                    LocateState.Searching -> stringResource(R.string.locating)
+                    LocateState.Unavailable -> stringResource(R.string.location_unavailable)
+                    is LocateState.Found -> l.port.name + " · " + stringResource(R.string.distance_km, l.distanceKm.toInt()).lowercase()
+                    else -> null
+                },
+                onClick = {
+                    when (val l = locate) {
+                        is LocateState.Found -> pick(l.port)
+                        else -> if (vm.hasLocationPermission()) vm.locateNearest() else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                     }
-                    if (ui.results.isEmpty()) item { Text(stringResource(R.string.no_result), color = c.textMuted, modifier = Modifier.padding(8.dp)) }
-                }
+                },
+            )
+        }
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp), contentPadding = PaddingValues(start = Space.l, end = Space.l, bottom = Space.xxl)) {
+            if (query.isEmpty() && ui.favorites.isNotEmpty()) {
+                item(key = "fav_title") { ListLabel(stringResource(R.string.favorites)) }
+                items(ui.favorites, key = { "fav_" + it.id }) { p -> PortLine(p, p.id == ui.selectedId, favorite = true, onStar = { vm.toggleFavorite(p) }) { pick(p) } }
+                item(key = "all_title") { ListLabel(stringResource(R.string.all_ports)) }
+            }
+            items(ui.results, key = { it.id }) { p ->
+                PortLine(p, p.id == ui.selectedId, favorite = p.id in ui.favoriteIds, onStar = { vm.toggleFavorite(p) }) { pick(p) }
+            }
+            if (ui.results.isEmpty()) item { Text(stringResource(R.string.no_result), color = c.textMuted, modifier = Modifier.padding(Space.s)) }
+        }
+    }
+}
+
+@Composable
+private fun ListLabel(text: String) {
+    Text(text.uppercase(), color = LocalTidalColors.current.accent, style = PhoneType.overline, modifier = Modifier.padding(top = Space.l, bottom = Space.xs))
+}
+
+@Composable
+private fun PortLine(p: Port, selected: Boolean, favorite: Boolean, onStar: () -> Unit, onClick: () -> Unit) {
+    val c = LocalTidalColors.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(Radius.control))
+            .background(if (selected) c.accent.copy(alpha = 0.12f) else Color.Transparent)
+            .clickable(onClick = onClick).padding(start = Space.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = Space.s)) {
+            Text(p.name, color = if (p.dataAvailable) c.text else c.textMuted, style = PhoneType.bodyStrong)
+            Text(
+                if (p.dataAvailable) p.zone
+                else p.alternativeId?.let { PortCatalog.byId(it) }?.let { stringResource(R.string.use_alternative, it.name) } ?: stringResource(R.string.no_station_short),
+                color = c.textMuted, style = PhoneType.callout,
+            )
+        }
+        if (selected) Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(16.dp), tint = c.accent)
+        if (p.dataAvailable) {
+            IconButton(onClick = onStar) {
+                Icon(
+                    painterResource(if (favorite) R.drawable.ic_star else R.drawable.ic_star_outline),
+                    stringResource(if (favorite) R.string.remove_favorite else R.string.add_favorite),
+                    tint = if (favorite) c.alert else c.textMuted,
+                )
             }
         }
     }
