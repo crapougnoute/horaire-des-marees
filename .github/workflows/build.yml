@@ -76,6 +76,18 @@ jobs:
           path: app/screenshots/
           if-no-files-found: ignore
 
+      # Prototype : les captures du téléphone sont versionnées sur la branche UI-Apple-test elle-même
+      # (docs/ui-apple/) pour être consultables sans télécharger d'artefact. [skip ci] : pas de boucle.
+      - name: Captures du prototype UI-Apple-test
+        if: github.ref == 'refs/heads/UI-Apple-test'
+        run: |
+          mkdir -p docs/ui-apple
+          cp app/screenshots/7*.png docs/ui-apple/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/ui-apple
+          git diff --cached --quiet || { git commit -m "Captures UI-Apple-test [skip ci]" && git push; }
+
       # Chaque version = une NOUVELLE release (v1.N) avec ses notes, tirées de la première section
       # de CHANGELOG.md : l'historique des versions reste visible sur GitHub. La release est marquée
       # « latest », ce que suit la mise à jour automatique de l'application (/releases/latest/download).
