@@ -31,6 +31,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun setAlertLow(v: Boolean) = edit(true) { setAlertLow(v) }
     fun setAlertCoef(v: Boolean) = edit(true) { setAlertCoef(v) }
     fun setHomeOrder(ids: List<String>) = edit { setHomeOrder(ids) }
+    fun setHomeLayout(order: List<String>, hidden: Set<String>) = edit { setHomeLayout(order, hidden) }
 
     fun setAlertDaily(v: Boolean) = edit(true) { setAlertDaily(v) }
     fun setQuietNight(v: Boolean) = edit(true) { setQuietNight(v) }

@@ -1,6 +1,6 @@
 # 🌊 Horaire des Marées
 
-**Les horaires des marées des côtes françaises, sur votre montre Wear OS et votre téléphone Android.**
+**Les horaires des marées de France et du monde entier, sur votre montre Wear OS et votre téléphone Android.**
 Gratuit, sans publicité, sans compte. Les marées sont **calculées sur l'appareil, sans Internet** ; l'application se **met à jour toute seule** depuis ce dépôt.
 
 ## 📲 Installer l'application
@@ -11,6 +11,8 @@ Gratuit, sans publicité, sans compte. Les marées sont **calculées sur l'appar
 - **Montre Wear OS** : installation depuis un ordinateur, expliquée étape par étape (15 minutes).
 
 Le fichier à télécharger : [**horaire-des-marees.apk**](https://github.com/crapougnoute/horaire-des-marees/releases/latest/download/horaire-des-marees.apk) (toujours la dernière version).
+
+📜 **Nouveautés** : chaque version a sa [release avec ses notes](https://github.com/crapougnoute/horaire-des-marees/releases) ; l'historique complet est dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Aperçu
 
@@ -26,22 +28,29 @@ Le fichier à télécharger : [**horaire-des-marees.apk**](https://github.com/cr
 | | |
 |---|---|
 | ![Téléphone](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/7_telephone.png) | ![Téléphone, thème clair](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/7b_telephone_clair.png) |
+| ![Photo et lumière](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/7e_telephone_photo.png) | ![Organiser l'accueil](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/7f_telephone_organiser.png) |
 
 **Widgets de l'écran d'accueil**
 
-![Widgets](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/8_widgets.png)
+| Marées | Ciel |
+|---|---|
+| ![Widgets marées](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/8_widgets.png) | ![Widgets ciel](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/9_widgets_ciel.png) |
 
 ## Ce que fait l'application
 
 - **Hauteur d'eau actuelle**, marée montante ou descendante, prochaine pleine mer et basse mer avec compte à rebours.
 - **Horloge des marées** : pleine mer en haut, basse mer en bas, l'aiguille suit la vraie marée du jour.
-- **Courbe de la journée**, **prochaines marées** sur plusieurs jours, **coefficients**.
-- **Lune et soleil** : phase, prochaines pleine et nouvelle lune, lever et coucher du soleil.
-- **13 ports** de Dunkerque à Bayonne, recherche et favoris.
-- **Mises à jour automatiques** : l'application vérifie ce dépôt et propose la nouvelle version en un appui.
-- Sur le téléphone : **widgets** pour l'écran d'accueil (marée actuelle, courbe sur 24 h).
+- **Courbe de la journée**, **prochaines marées** sur plusieurs jours, **coefficients** (histogramme de la semaine).
+- **Environ 2 200 ports dans le monde** (France détaillée), recherche par ville ou pays, port le plus proche, favoris.
+- **Photo et lumière** : heure bleue, heure dorée, crépuscules, nuit noire, ciel noir sans lune, directions du soleil et de la lune.
+- **Lune et soleil** : phase dessinée, lever et coucher, prochaines phases, course du soleil.
+- **Accueil personnalisable** (téléphone) : ajoutez, retirez et réordonnez les blocs pour n'afficher que ce que vous voulez.
+- **9 widgets** pour l'écran d'accueil du téléphone : marée maintenant, courbe 24 h, horloge des marées, prochaines marées,
+  coefficients, heure bleue et dorée, nuit noire, lune, soleil. Un appui ouvre la bonne rubrique.
 - **Alertes personnalisables** : pleine mer, basse mer (à l'heure ou jusqu'à 2 h avant), fort coefficient (seuil et heure au choix), résumé quotidien, silence la nuit.
-- Sur la montre : **complications** pour le cadran, mode ambiant économe.
+- Sur la montre : **7 complications** pour le cadran (hauteur, prochaine PM, prochaine BM, coefficient, lune, soleil, moment photo), mode ambiant économe.
+- **Interface fluide** : animations douces, transitions, ombres ; coupées automatiquement en mode économie d'énergie.
+- **100 % hors ligne, sans clé API** : tout est calculé sur l'appareil. Internet ne sert qu'aux **mises à jour automatiques**.
 
 ## Précision
 

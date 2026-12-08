@@ -12,6 +12,9 @@ object ComplicationUpdater {
         NextHighComplicationService::class.java,
         NextLowComplicationService::class.java,
         CoefficientComplicationService::class.java,
+        MoonComplicationService::class.java,
+        SunComplicationService::class.java,
+        PhotoComplicationService::class.java,
     )
 
     fun requestAll(context: Context) {

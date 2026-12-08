@@ -52,8 +52,23 @@
 
     <string name="organize">Organiser</string>
     <string name="organize_done">Terminé</string>
-    <string name="organize_hint">Touchez les flèches pour déplacer les blocs. L\'ordre est mémorisé.</string>
+    <string name="organize_hint">Flèches pour déplacer, croix pour retirer, + pour ajouter. Vos choix sont mémorisés.</string>
     <string name="move_up">Monter « %1$s »</string>
     <string name="move_down">Descendre « %1$s »</string>
     <string name="block_tide_now">Marée actuelle</string>
+    <string name="block_coefficients">Coefficients de la semaine</string>
+    <string name="block_sun">Soleil</string>
+    <string name="block_night">Nuit noire</string>
+    <string name="today_short">Auj.</string>
+    <string name="sunrise_direction">Direction du lever</string>
+    <string name="sunset_direction">Direction du coucher</string>
+    <string name="night_note">Ciel noir : soleil sous −18° et lune couchée, idéal pour la Voie lactée et les étoiles.</string>
+    <string name="home_on">Sur l\'accueil</string>
+    <string name="home_add">Ajouter à l\'accueil</string>
+    <string name="home_all_added">Tous les blocs sont déjà sur l\'accueil.</string>
+    <string name="home_remove">Retirer « %1$s »</string>
+    <string name="home_add_block">Ajouter « %1$s »</string>
+    <string name="home_reset">Rétablir par défaut</string>
+    <string name="home_empty">L\'accueil est vide. Touchez « Organiser » pour ajouter des blocs.</string>
+    <string name="version_history">Historique des versions</string>
 </resources>

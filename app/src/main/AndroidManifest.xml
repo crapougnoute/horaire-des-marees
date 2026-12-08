@@ -91,10 +91,52 @@
             <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="3600" />
         </service>
 
-        <!-- Widgets d'écran d'accueil (téléphone). -->
+        <service
+            android:name=".complication.MoonComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_moon"
+            android:label="@string/complication_moon"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT,LONG_TEXT,RANGED_VALUE" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="10800" />
+        </service>
+        <service
+            android:name=".complication.SunComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_camera"
+            android:label="@string/complication_sun"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT,LONG_TEXT" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="3600" />
+        </service>
+        <service
+            android:name=".complication.PhotoComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_camera"
+            android:label="@string/complication_photo"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT,LONG_TEXT" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="3600" />
+        </service>
+
+        <!-- Widgets d'écran d'accueil (téléphone). Le premier reçoit aussi les changements d'heure,
+             de fuseau, de langue et les mises à jour de l'application : il redessine tous les widgets. -->
         <receiver android:name=".widget.TideNowWidget" android:exported="false" android:label="@string/widget_now_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_now_info" />
         </receiver>
@@ -103,6 +145,48 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_curve_info" />
+        </receiver>
+        <receiver android:name=".widget.TideClockWidget" android:exported="false" android:label="@string/widget_clock_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock_info" />
+        </receiver>
+        <receiver android:name=".widget.NextTidesWidget" android:exported="false" android:label="@string/widget_tides_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tides_info" />
+        </receiver>
+        <receiver android:name=".widget.CoefficientsWidget" android:exported="false" android:label="@string/widget_coef_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_coef_info" />
+        </receiver>
+        <receiver android:name=".widget.PhotoLightWidget" android:exported="false" android:label="@string/widget_photo_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_photo_info" />
+        </receiver>
+        <receiver android:name=".widget.NightSkyWidget" android:exported="false" android:label="@string/widget_night_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_night_info" />
+        </receiver>
+        <receiver android:name=".widget.MoonWidget" android:exported="false" android:label="@string/widget_moon_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_moon_info" />
+        </receiver>
+        <receiver android:name=".widget.SunWidget" android:exported="false" android:label="@string/widget_sun_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sun_info" />
         </receiver>
 
         <receiver android:name=".notifications.TideAlertReceiver" android:exported="false" />

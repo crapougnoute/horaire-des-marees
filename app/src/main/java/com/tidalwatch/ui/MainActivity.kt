@@ -1,5 +1,6 @@
 package com.tidalwatch.ui
 
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.PowerManager
@@ -20,9 +21,11 @@ import com.tidalwatch.appContainer
 import com.tidalwatch.data.prefs.UserSettings
 import com.tidalwatch.ui.navigation.TidalNavHost
 import com.tidalwatch.ui.phone.PhoneHome
+import com.tidalwatch.ui.phone.PhonePage
 import com.tidalwatch.ui.phone.PhoneTheme
 import com.tidalwatch.ui.theme.TidalTheme
 import com.tidalwatch.ui.viewmodel.TideViewModel
+import com.tidalwatch.widget.TideWidgets
 
 class MainActivity : ComponentActivity() {
 
@@ -35,6 +38,19 @@ class MainActivity : ComponentActivity() {
 
     private val tideVm: TideViewModel by viewModels()
     private var ambient by mutableStateOf(false)
+
+    /** Rubrique demandée par un widget (appui), consommée par l'interface téléphone. */
+    private var requestedPage by mutableStateOf<PhonePage?>(null)
+
+    private fun readPage(intent: Intent?) {
+        val name = intent?.getStringExtra(TideWidgets.EXTRA_PAGE) ?: return
+        requestedPage = PhonePage.entries.firstOrNull { it.name == name }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readPage(intent)
+    }
 
     /** Mode ambiant : affichage simplifié noir, sans animation, rafraîchi une fois par minute. */
     private val ambientObserver by lazy {
@@ -54,6 +70,7 @@ class MainActivity : ComponentActivity() {
         val isWatch = packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
         if (isWatch) lifecycle.addObserver(ambientObserver) else enableEdgeToEdge()
         val power = getSystemService(PowerManager::class.java)
+        if (savedInstanceState == null) readPage(intent)
 
         setContent {
             val settings by appContainer.settings.settings.collectAsStateWithLifecycle(initialValue = UserSettings())
@@ -65,7 +82,10 @@ class MainActivity : ComponentActivity() {
                 }
             } else {
                 PhoneTheme(dark = settings.darkTheme, reduceMotion = power.isPowerSaveMode) {
-                    PhoneHome(tideVm.state.collectAsStateWithLifecycle().value, viewModel(), viewModel())
+                    PhoneHome(
+                        tideVm.state.collectAsStateWithLifecycle().value, viewModel(), viewModel(),
+                        requestedPage = requestedPage, onPageShown = { requestedPage = null },
+                    )
                 }
             }
         }

@@ -2,7 +2,7 @@
 
 Pour installer l'application, voir le [guide d'installation](INSTALLATION.md).
 
-L'application est écrite en Kotlin avec Jetpack Compose. **Mises à jour** : la CI publie `horaire-des-marees.apk` et `version.txt` (numéro de build) dans la release `latest` ; `update/AppUpdater` compare avec `BuildConfig.VERSION_CODE`, télécharge et installe via `PackageInstaller` (confirmation Android). L'APK est signé avec la clé du secret `SIGNING_KEYSTORE` : sans lui, les versions successives ne peuvent pas s'installer l'une sur l'autre. Internet ne sert qu'à cela.
+L'application est écrite en Kotlin avec Jetpack Compose. **Mises à jour** : à chaque fusion dans `main`, la CI publie une **nouvelle release** `v1.N` (N = numéro de build) contenant `horaire-des-marees.apk` et `version.txt`, avec pour notes la première section de [CHANGELOG.md](CHANGELOG.md) (pas de nouvelle section = pas de nouvelle release) ; elle est marquée « latest » et l'application lit `/releases/latest/download/` ; `update/AppUpdater` compare avec `BuildConfig.VERSION_CODE`, télécharge et installe via `PackageInstaller` (confirmation Android). L'APK est signé avec la clé du secret `SIGNING_KEYSTORE` : sans lui, les versions successives ne peuvent pas s'installer l'une sur l'autre. Internet ne sert qu'à cela.
 
 **Un seul APK** contient l'interface montre (Compose for Wear OS, Material 3 Wear) et l'interface téléphone (Material 3) ; la bonne est choisie au lancement (`MainActivity`, `PackageManager.FEATURE_WATCH`).
 
@@ -56,7 +56,7 @@ keyAlias=...
 keyPassword=...
 ```
 
-**APK sans rien compiler** : [release « latest »](https://github.com/crapougnoute/horaire-des-marees/releases/tag/latest). Installez de préférence l'APK **release** : il est optimisé par R8 et nettement plus fluide que l'APK debug.
+**APK sans rien compiler** : [dernière release](https://github.com/crapougnoute/horaire-des-marees/releases/latest). Installez de préférence l'APK **release** : il est optimisé par R8 et nettement plus fluide que l'APK debug.
 
 ## Architecture
 
@@ -68,7 +68,7 @@ core/   Kotlin pur (JVM), sans Android : testé sur la CI et en local
   harmonic/     HarmonicPredictor (Schureman, corrections nodales), HarmonicData (généré), coefficients
   repository/   TideRepository (cache d'abord, recalcul si nécessaire), TideCache
   tide/         TideCalculator (hauteur, tendance, prochaines PM/BM, jours civils)
-  astro/        MoonCalculator, SunCalculator
+  astro/        MoonCalculator, SunCalculator, SkyCalculator (lumière, crépuscules, lune)
   alerts/       AlertPlanner (alertes sans doublon)
   format/       TideFormat (virgule décimale, 24 h, dates françaises)
 app/    Application Wear OS (MVVM)
@@ -77,7 +77,8 @@ app/    Application Wear OS (MVVM)
   di/           AppContainer (injection manuelle, démarrage rapide)
   sync/         TideSyncWorker + SyncScheduler (recalcul quotidien, batterie non faible)
   notifications/ canaux, AlarmManager, réception, redémarrage
-  complication/ 4 services de complications (timeline)
+  complication/ 7 services de complications (timeline) : marée, coefficient, lune, soleil, photo
+  widget/       9 widgets téléphone (RemoteViews) : TideWidgets (rendu commun, WidgetData calculé une fois), WidgetArt (dessins)
   location/     NearestPortLocator (LocationManager, sans Play Services)
   ui/           MainActivity (montre ou téléphone, mode ambiant), navigation, thème, composants, écrans, ViewModels
   ui/phone/     Interface téléphone (Material 3 mobile) réutilisant ViewModels et composants

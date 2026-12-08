@@ -25,13 +25,36 @@ import java.time.LocalDate
 /** Journée photo d'un port, avec la nuit qui suit (pour la nuit noire et le ciel sans lune). */
 data class PhotoInfo(val day: PhotoDay, val nextDay: PhotoDay, val darkSky: TimeWindow?)
 
-@Composable
-fun rememberPhotoInfo(port: Port, date: LocalDate): PhotoInfo = remember(port.id, date) {
+/** Petit cache LRU partagé (accueil, page Photo, montre, widgets) : chaque journée n'est calculée qu'une fois. */
+private class Lru<V>(private val max: Int) {
+    private val map = object : LinkedHashMap<String, V>(max, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) = size > max
+    }
+    fun getOrPut(key: String, compute: () -> V): V = synchronized(map) { map[key] } ?: compute().also { v -> synchronized(map) { map[key] = v } }
+}
+
+private val photoCache = Lru<PhotoInfo>(12)
+private val bandCache = Lru<List<LightBand>>(12)
+
+/** Journée photo (calcul local de quelques millisecondes, mis en cache). */
+fun photoInfo(port: Port, date: LocalDate): PhotoInfo = photoCache.getOrPut("${port.id}|$date") {
     val day = SkyCalculator.photoDay(date, port.timeZone, port.latitude, port.longitude)
     val next = SkyCalculator.photoDay(date.plusDays(1), port.timeZone, port.latitude, port.longitude)
     val dusk = day[PhotoEvent.ASTRO_DUSK]
     val dawn = next[PhotoEvent.ASTRO_DAWN]
     PhotoInfo(day, next, if (dusk != null && dawn != null) SkyCalculator.darkSky(dusk, dawn, port.latitude, port.longitude) else null)
+}
+
+@Composable
+fun rememberPhotoInfo(port: Port, date: LocalDate): PhotoInfo = remember(port.id, date) { photoInfo(port, date) }
+
+/** Lumière de la journée par tranches de 5 min (288 valeurs), pour la frise colorée. */
+fun lightBands(port: Port, date: LocalDate): List<LightBand> = bandCache.getOrPut("${port.id}|$date") {
+    val start = date.atStartOfDay(port.timeZone).toInstant()
+    val minutes = Duration.between(start, date.plusDays(1).atStartOfDay(port.timeZone).toInstant()).toMinutes().toInt()
+    (0 until minutes step 5).map {
+        SkyCalculator.band(SkyCalculator.sun(start.plusSeconds(it * 60L + 150L), port.latitude, port.longitude).altitudeDeg)
+    }
 }
 
 /** Prochain moment de lumière après [now] (aujourd'hui ou demain). */
@@ -115,12 +138,7 @@ fun moonRows(info: PhotoInfo, port: Port, fmt: TideFormat): List<PhotoRow> {
 fun LightTimeline(port: Port, date: LocalDate, now: Instant?, modifier: Modifier = Modifier, markerColor: Color = Color.White) {
     val start = date.atStartOfDay(port.timeZone).toInstant()
     val minutes = Duration.between(start, date.plusDays(1).atStartOfDay(port.timeZone).toInstant()).toMinutes().toInt()
-    val step = 5
-    val bands = remember(port.id, date) {
-        (0 until minutes step step).map {
-            SkyCalculator.band(SkyCalculator.sun(start.plusSeconds(it * 60L + step * 30L), port.latitude, port.longitude).altitudeDeg)
-        }
-    }
+    val bands = remember(port.id, date) { lightBands(port, date) }
     Canvas(modifier.clip(RoundedCornerShape(8.dp))) {
         drawRect(bandColor(LightBand.NIGHT))
         val w = size.width / bands.size

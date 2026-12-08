@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widgets supplémentaires du téléphone. -->
+<resources>
+    <string name="widget_clock_name">Horloge des marées</string>
+    <string name="widget_clock_desc">Cadran PM / BM avec la hauteur d\'eau actuelle</string>
+    <string name="widget_tides_name">Prochaines marées</string>
+    <string name="widget_tides_desc">Prochaines pleines et basses mers, hauteurs et coefficients</string>
+    <string name="widget_coef_name">Coefficients</string>
+    <string name="widget_coef_desc">Coefficient du jour et des prochains jours</string>
+    <string name="widget_photo_name">Heure bleue et heure dorée</string>
+    <string name="widget_photo_desc">Lumière actuelle, prochain moment photo et frise de la journée</string>
+    <string name="widget_night_name">Nuit noire</string>
+    <string name="widget_night_desc">Ciel noir sans lune, crépuscule astronomique et lune</string>
+    <string name="widget_moon_name">Lune</string>
+    <string name="widget_moon_desc">Phase, lever, coucher et prochaines pleine et nouvelle lunes</string>
+    <string name="widget_sun_name">Soleil</string>
+    <string name="widget_sun_desc">Lever, coucher, durée du jour et heure dorée</string>
+    <string name="coef_not_applicable">Coefficients : côtes françaises uniquement</string>
+    <string name="no_dark_night">Pas de ciel noir cette nuit</string>
+    <string name="dark_sky_sub">Ciel noir sans lune · %1$s %2$s</string>
+    <!-- Complications de la montre (ciel) -->
+    <string name="complication_moon">Lune : phase</string>
+    <string name="complication_sun">Soleil : lever / coucher</string>
+    <string name="complication_photo">Photo : prochain moment</string>
+    <string name="complication_moon_title">Lune</string>
+    <string name="complication_sunrise_short">Lever</string>
+    <string name="complication_sunset_short">Couch.</string>
+    <string name="complication_photo_short">Photo</string>
+</resources>
