@@ -3,6 +3,9 @@ package com.tidalwatch.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.tidalwatch.data.astro.OnlineAstro
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,17 +39,39 @@ private class Lru<V>(private val max: Int) {
 private val photoCache = Lru<PhotoInfo>(12)
 private val bandCache = Lru<List<LightBand>>(12)
 
-/** Journée photo (calcul local de quelques millisecondes, mis en cache). */
-fun photoInfo(port: Port, date: LocalDate): PhotoInfo = photoCache.getOrPut("${port.id}|$date") {
-    val day = SkyCalculator.photoDay(date, port.timeZone, port.latitude, port.longitude)
-    val next = SkyCalculator.photoDay(date.plusDays(1), port.timeZone, port.latitude, port.longitude)
+/**
+ * Journée photo (calcul local de quelques millisecondes, mis en cache). Lever / coucher du soleil et de la lune
+ * remplacés par les valeurs officielles téléchargées quand elles existent (voir OnlineAstro).
+ */
+fun photoInfo(port: Port, date: LocalDate): PhotoInfo = photoCache.getOrPut("${port.id}|$date|${OnlineAstro.version.value}") {
+    val day = withOnline(port, SkyCalculator.photoDay(date, port.timeZone, port.latitude, port.longitude))
+    val next = withOnline(port, SkyCalculator.photoDay(date.plusDays(1), port.timeZone, port.latitude, port.longitude))
     val dusk = day[PhotoEvent.ASTRO_DUSK]
     val dawn = next[PhotoEvent.ASTRO_DAWN]
     PhotoInfo(day, next, if (dusk != null && dawn != null) SkyCalculator.darkSky(dusk, dawn, port.latitude, port.longitude) else null)
 }
 
+private fun withOnline(port: Port, day: PhotoDay): PhotoDay {
+    val o = OnlineAstro.get(port, day.date) ?: return day
+    val events = day.events.map { (e, t) ->
+        e to when (e) {
+            PhotoEvent.SUNRISE -> o.sunrise ?: t
+            PhotoEvent.SUNSET -> o.sunset ?: t
+            else -> t
+        }
+    }
+    return day.copy(
+        events = events, moonrise = o.moonrise, moonset = o.moonset,
+        moonriseAzimuthDeg = day.moonriseAzimuthDeg.takeIf { o.moonrise != null },
+        moonsetAzimuthDeg = day.moonsetAzimuthDeg.takeIf { o.moonset != null },
+    )
+}
+
 @Composable
-fun rememberPhotoInfo(port: Port, date: LocalDate): PhotoInfo = remember(port.id, date) { photoInfo(port, date) }
+fun rememberPhotoInfo(port: Port, date: LocalDate): PhotoInfo {
+    val v by OnlineAstro.version.collectAsState()
+    return remember(port.id, date, v) { photoInfo(port, date) }
+}
 
 /** Lumière de la journée par tranches de 5 min (288 valeurs), pour la frise colorée. */
 fun lightBands(port: Port, date: LocalDate): List<LightBand> = bandCache.getOrPut("${port.id}|$date") {

@@ -25,6 +25,7 @@ android {
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = build
         versionName = "1.$build"
+        buildConfigField("boolean", "BETA", "false")
     }
 
     signingConfigs {
@@ -44,6 +45,15 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+        // Version d'essai de la refonte « modernisation » (branche beta/ui-ux-redesign) : s'installe à côté
+        // de l'application normale (identifiant différent), sans mise à jour automatique depuis GitHub.
+        create("beta") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".beta.moderne"
+            versionNameSuffix = "-beta-moderne"
+            buildConfigField("boolean", "BETA", "true")
+            matchingFallbacks += "release"
         }
     }
 

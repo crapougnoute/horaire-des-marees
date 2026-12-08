@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nom de l'icône de la version d'essai, pour la distinguer de l'application normale. -->
+<resources>
+    <string name="app_name">Marées β moderne</string>
+</resources>

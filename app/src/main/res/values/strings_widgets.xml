@@ -15,6 +15,12 @@
     <string name="widget_moon_desc">Phase, lever, coucher et prochaines pleine et nouvelle lunes</string>
     <string name="widget_sun_name">Soleil</string>
     <string name="widget_sun_desc">Lever, coucher, durée du jour et heure dorée</string>
+    <string name="widget_countdown_name">Compte à rebours</string>
+    <string name="widget_countdown_desc">Temps restant avant la prochaine pleine ou basse mer</string>
+    <string name="widget_before">avant %1$s %2$s</string>
+    <string name="widget_week_name">Semaine des marées</string>
+    <string name="widget_week_desc">Pleines mers et coefficients des 7 prochains jours</string>
+    <string name="widget_week_sub">%1$s et coefficients sur 7 jours</string>
     <string name="coef_not_applicable">Coefficients : côtes françaises uniquement</string>
     <string name="no_dark_night">Pas de ciel noir cette nuit</string>
     <string name="dark_sky_sub">Ciel noir sans lune · %1$s %2$s</string>

@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Photo (soleil, lune, lumière), menu du téléphone et organisation de l'accueil. -->
+<!-- Photo (soleil, lune, lumière), navigation du téléphone et organisation de l'accueil. -->
 <resources>
     <string name="menu_photo">Photo et lumière</string>
     <string name="menu_home">Accueil</string>
     <string name="menu_tides">Marées</string>
     <string name="menu_moon_only">Lune</string>
-    <string name="open_menu">Ouvrir le menu</string>
 
     <string name="photo_now">Maintenant</string>
     <string name="photo_next">%1$s à %2$s</string>
@@ -52,7 +51,7 @@
 
     <string name="organize">Organiser</string>
     <string name="organize_done">Terminé</string>
-    <string name="organize_hint">Flèches pour déplacer, croix pour retirer, + pour ajouter. Vos choix sont mémorisés.</string>
+    <string name="organize_hint">Faites glisser la poignée (ou appui long sur un bloc) pour changer l\'ordre, croix pour retirer, + pour ajouter. Vos choix sont mémorisés.</string>
     <string name="move_up">Monter « %1$s »</string>
     <string name="move_down">Descendre « %1$s »</string>
     <string name="block_tide_now">Marée actuelle</string>

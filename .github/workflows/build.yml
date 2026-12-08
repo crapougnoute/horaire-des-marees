@@ -2,7 +2,8 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    # beta/ui-ux-redesign : version d'essai de la refonte, construite à part (jamais publiée en release).
+    branches: [main, "beta/ui-ux-redesign"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -43,6 +44,20 @@ jobs:
 
       - name: Compilation des APK
         run: ./gradlew --no-configuration-cache :app:assembleDebug :app:assembleRelease
+
+      # Version d'essai « refonte moderne » : identifiant com.tidalwatch.beta.moderne, installable à côté de
+      # l'application normale. Simple artefact du build : aucune release, la mise à jour automatique n'est pas touchée.
+      - name: APK d'essai (refonte moderne)
+        if: github.ref == 'refs/heads/beta/ui-ux-redesign' || github.head_ref == 'beta/ui-ux-redesign'
+        run: |
+          ./gradlew --no-configuration-cache :app:assembleBeta
+          mkdir -p beta && cp app/build/outputs/apk/beta/*.apk beta/application-beta-ui-ux.apk
+
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/beta/ui-ux-redesign' || github.head_ref == 'beta/ui-ux-redesign'
+        with:
+          name: application-beta-ui-ux
+          path: beta/application-beta-ui-ux.apk
 
       - uses: actions/upload-artifact@v4
         with:
