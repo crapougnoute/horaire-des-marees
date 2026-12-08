@@ -7,8 +7,7 @@
     <string name="organize_home">Organiser l\'accueil</string>
     <string name="organize_home_desc">Ordre des blocs, blocs affichés ou masqués</string>
     <string name="about">À propos</string>
-    <string name="all_ports">Tous les ports</string>
-    <string name="clear_search">Effacer la recherche</string>
-    <string name="coef_short">Coef.</string>
+    <string name="ports_all">Tous les ports</string>
+    <string name="search_clear">Effacer la recherche</string>
     <string name="moon_short">Lune</string>
 </resources>

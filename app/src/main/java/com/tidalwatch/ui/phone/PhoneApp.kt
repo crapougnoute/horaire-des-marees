@@ -930,7 +930,7 @@ private fun PortPicker(vm: PortsViewModel, onDismiss: () -> Unit) {
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp), tint = c.textMuted) },
                 trailingIcon = if (query.isNotEmpty()) {
-                    { IconButton(onClick = { query = ""; vm.setQuery("") }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.clear_search), tint = c.textMuted) } }
+                    { IconButton(onClick = { query = ""; vm.setQuery("") }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.search_clear), tint = c.textMuted) } }
                 } else null,
                 singleLine = true,
                 shape = RoundedCornerShape(Radius.control),
@@ -957,7 +957,7 @@ private fun PortPicker(vm: PortsViewModel, onDismiss: () -> Unit) {
             if (query.isEmpty() && ui.favorites.isNotEmpty()) {
                 item(key = "fav_title") { ListLabel(stringResource(R.string.favorites)) }
                 items(ui.favorites, key = { "fav_" + it.id }) { p -> PortLine(p, p.id == ui.selectedId, favorite = true, onStar = { vm.toggleFavorite(p) }) { pick(p) } }
-                item(key = "all_title") { ListLabel(stringResource(R.string.all_ports)) }
+                item(key = "all_title") { ListLabel(stringResource(R.string.ports_all)) }
             }
             items(ui.results, key = { it.id }) { p ->
                 PortLine(p, p.id == ui.selectedId, favorite = p.id in ui.favoriteIds, onStar = { vm.toggleFavorite(p) }) { pick(p) }
