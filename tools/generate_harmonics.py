@@ -6,7 +6,7 @@ Génère core/src/main/kotlin/com/tidalwatch/core/harmonic/HarmonicData.kt à pa
   - RAM du Shom (data.gouv.fr, Licence Ouverte 2.0) -> niveau moyen (NM) au-dessus du zéro hydrographique
 
 Usage : python3 tools/generate_harmonics.py ticon3_france.txt RAM.csv > HarmonicData.kt
-Les fichiers bruts sont produits par le workflow « Fetch open tide data » (branche tide-data).
+Les fichiers bruts sont produits par le workflow « Fetch open tide data » (dossier raw/ du dépôt).
 """
 import csv
 import math

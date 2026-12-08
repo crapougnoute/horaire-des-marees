@@ -1,0 +1,24 @@
+HTTP/2 302 
+server: nginx
+date: Mon, 07 Dec 2026 21:31:42 GMT
+content-type: text/html; charset=utf-8
+content-length: 229
+location: https://data.shom.fr/
+vary: Origin, Cookie
+pragma: public
+cache-control: public
+x-content-type-options: nosniff
+x-xss-protection: 1; mode=block
+x-frame-options: SAMEORIGIN
+strict-transport-security: max-age=15768000; includeSubDomains; preload;
+
+HTTP/1.1 200 OK
+Date: Mon, 07 Dec 2026 21:31:43 GMT
+Content-Type: text/html
+Content-Length: 1920
+Last-Modified: Thu, 19 Nov 2026 14:34:02 GMT
+Vary: Accept-Encoding
+ETag: "6aff08da-780"
+Accept-Ranges: bytes
+Strict-Transport-Security: max-age=63072000
+

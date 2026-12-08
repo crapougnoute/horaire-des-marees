@@ -4,12 +4,12 @@ name: Fetch open tide data
 # - TICON-3 (constantes harmoniques, CC BY 4.0, Hart-Davis et al. 2022, PANGAEA)
 # - RAM du SHOM (niveaux caractéristiques, Licence Ouverte 2.0, data.gouv.fr)
 # - GeoNames cities1000 (noms de lieux et fuseaux horaires, CC BY 4.0) pour nommer les marégraphes du monde
-# Le résultat brut est poussé sur la branche « tide-data » pour relecture.
+# Le résultat brut est publié comme artefact du workflow ; le copier dans raw/ (branche main) après relecture.
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   fetch:
@@ -38,12 +38,7 @@ jobs:
           file raw/ram/* || true
           7z e -so raw/ram/32e7260c-7063-4984-a64c-48c0b9110099.bin RAM_PACK/CSV/RAM.csv > raw/RAM.csv || true
           ls -la raw/ram
-      - name: Publier sur la branche tide-data
-        run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git checkout --orphan tide-data
-          git rm -rfq --cached .
-          git add raw
-          git commit -qm "Données brutes TICON-3 (monde), GeoNames et RAM SHOM"
-          git push -f origin tide-data
+      - uses: actions/upload-artifact@v4
+        with:
+          name: donnees-brutes
+          path: raw/

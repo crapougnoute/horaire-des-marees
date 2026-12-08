@@ -1,0 +1,31 @@
+HTTP/2 302 
+server: nginx
+date: Mon, 07 Dec 2026 21:31:49 GMT
+content-type: text/html; charset=utf-8
+content-length: 239
+location: https://diffusion.shom.fr/
+vary: Origin, Cookie
+pragma: public
+cache-control: public
+x-content-type-options: nosniff
+x-xss-protection: 1; mode=block
+x-frame-options: SAMEORIGIN
+strict-transport-security: max-age=15768000; includeSubDomains; preload;
+
+HTTP/1.1 200 OK
+Date: Mon, 07 Dec 2026 21:31:50 GMT
+Content-Type: text/html; charset=UTF-8
+Vary: Accept-Encoding
+Set-Cookie: PHPSESSID=aftb8tvl2pqt9eigb2lkllm5fp; expires=Mon, 07-Dec-2026 22:31:49 GMT; Max-Age=3600; path=/; domain=diffusion.shom.fr; secure; HttpOnly
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 1; mode=block
+X-Frame-Options: SAMEORIGIN
+Pragma: no-cache
+Expires: -1
+Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+Accept-Ranges: bytes
+Content-Length: 147134
+Strict-Transport-Security: max-age=63072000
+Set-Cookie: TS011fd933=013fa6bbff7511dd8aa837a8bef23d67002aa34aabdf5e9cba3e24d364f92a859690d5f8862fa833ecfa1acc47b935a47c758e77b9; Path=/; Secure; HttpOnly
+Set-Cookie: TS01b192f3=013fa6bbff7511dd8aa837a8bef23d67002aa34aabdf5e9cba3e24d364f92a859690d5f8862fa833ecfa1acc47b935a47c758e77b9; path=/; domain=diffusion.shom.fr; HttpOnly; Secure
+
