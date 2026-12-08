@@ -5,7 +5,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +44,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +55,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -112,6 +119,9 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
+/** Historique des versions et notes de mise à jour (page des releases GitHub). */
+private const val RELEASES_URL = "https://github.com/crapougnoute/horaire-des-marees/releases"
+
 /** Thème téléphone : Material 3 « mobile » avec la palette de l'application. */
 @Composable
 fun PhoneTheme(dark: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) {
@@ -144,12 +154,15 @@ enum class PhonePage(val title: Int, val icon: Int) {
 }
 
 /** Blocs de l'accueil, dans l'ordre par défaut ; l'utilisateur peut les réordonner. */
-enum class HomeBlock(val title: Int) {
+enum class HomeBlock(val title: Int, val shownByDefault: Boolean = true) {
     TIDE_NOW(R.string.block_tide_now),
     CHART(R.string.menu_chart),
     UPCOMING(R.string.menu_upcoming),
     PHOTO(R.string.menu_photo),
     MOON(R.string.menu_moon),
+    COEFFICIENTS(R.string.block_coefficients, shownByDefault = false),
+    SUN(R.string.block_sun, shownByDefault = false),
+    NIGHT_SKY(R.string.block_night, shownByDefault = false),
     ;
 
     companion object {
@@ -158,6 +171,10 @@ enum class HomeBlock(val title: Int) {
             val known = saved.mapNotNull { id -> entries.firstOrNull { it.name == id } }.distinct()
             return known + entries.filter { it !in known }
         }
+
+        /** Blocs masqués : choix de l'utilisateur, sinon les blocs non affichés par défaut. */
+        fun hidden(saved: Set<String>?): Set<HomeBlock> =
+            saved?.mapNotNull { id -> entries.firstOrNull { it.name == id } }?.toSet() ?: entries.filter { !it.shownByDefault }.toSet()
     }
 }
 
@@ -169,14 +186,27 @@ fun PhoneHome(
     portsVm: PortsViewModel,
     startPage: PhonePage = PhonePage.HOME,
     startWithMenuOpen: Boolean = false,
+    startOrganizing: Boolean = false,
+    requestedPage: PhonePage? = null,
+    onPageShown: () -> Unit = {},
 ) {
     val c = LocalTidalColors.current
     var pickPort by rememberSaveable { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf(startPage) }
-    var organize by rememberSaveable { mutableStateOf(false) }
+    var organize by rememberSaveable { mutableStateOf(startOrganizing) }
     val drawer = rememberDrawerState(if (startWithMenuOpen) DrawerValue.Open else DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val settings by settingsVm.settings.collectAsStateWithLifecycle()
+
+    // Appui sur un widget : ouvre directement la rubrique correspondante.
+    LaunchedEffect(requestedPage) {
+        if (requestedPage != null) {
+            page = requestedPage
+            organize = false
+            drawer.close()
+            onPageShown()
+        }
+    }
 
     BackHandler(enabled = page != PhonePage.HOME || organize) {
         if (organize) organize = false else page = PhonePage.HOME
@@ -186,10 +216,14 @@ fun PhoneHome(
         drawerState = drawer,
         drawerContent = {
             ModalDrawerSheet(drawerContainerColor = c.surface) {
-                Text(
-                    stringResource(R.string.app_name), color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(24.dp),
-                )
+                Column(
+                    Modifier.padding(12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .background(Brush.linearGradient(listOf(c.accent.copy(alpha = 0.35f), c.surfaceHigh)))
+                        .padding(horizontal = 18.dp, vertical = 20.dp),
+                ) {
+                    Text(stringResource(R.string.app_name), color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    state?.port?.let { Text(it.name + " · " + it.zone, color = c.textMuted, fontSize = 14.sp, maxLines = 1) }
+                }
                 PhonePage.entries.forEach { p ->
                     DrawerItem(p.title, p.icon, selected = p == page) {
                         page = p
@@ -219,41 +253,60 @@ fun PhoneHome(
                         onMenu = { scope.launch { drawer.open() } },
                         onPickPort = { pickPort = true },
                     )
-                    LazyColumn(
-                        Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        item { UpdateBanner(showIdle = false) }
-                        when (page) {
-                            PhonePage.HOME -> {
-                                val blocks = HomeBlock.ordered(settings.homeOrder)
-                                if (organize) {
-                                    item { OrganizeCard(blocks, onDone = { organize = false }) { settingsVm.setHomeOrder(it.map(HomeBlock::name)) } }
-                                } else if (state != null) {
-                                    blocks.forEach { b -> item(key = b.name) { HomeBlockContent(b, state) } }
-                                    item {
-                                        TextButton(onClick = { organize = true }, modifier = Modifier.fillMaxWidth()) {
-                                            Icon(painterResource(R.drawable.ic_list), null, Modifier.size(18.dp), tint = c.accent)
-                                            Spacer(Modifier.width(6.dp))
-                                            Text(stringResource(R.string.organize), color = c.accent)
+                    // Une liste par rubrique (clé = rubrique) : chaque changement de page rejoue l'apparition des cartes.
+                    key(page, organize) {
+                        LazyColumn(
+                            Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            item(key = "update") { UpdateBanner(showIdle = false) }
+                            fun card(key: String, index: Int, content: @Composable () -> Unit) =
+                                item(key = key) { Box(Modifier.animateItem().enterAnimation(index)) { content() } }
+                            when (page) {
+                                PhonePage.HOME -> {
+                                    val blocks = HomeBlock.ordered(settings.homeOrder)
+                                    val hidden = HomeBlock.hidden(settings.homeHidden)
+                                    if (organize) {
+                                        card("organize", 0) {
+                                            OrganizeCard(
+                                                blocks, hidden, onDone = { organize = false },
+                                                onChange = { order, h -> settingsVm.setHomeLayout(order.map(HomeBlock::name), h.map(HomeBlock::name).toSet()) },
+                                            )
+                                        }
+                                    } else if (state != null) {
+                                        val visible = blocks.filter { it !in hidden }
+                                        if (visible.isEmpty()) card("empty", 0) { PhoneCard { Text(stringResource(R.string.home_empty), color = c.textMuted, fontSize = 15.sp) } }
+                                        visible.forEachIndexed { i, b -> card(b.name, i) { HomeBlockContent(b, state) } }
+                                        item(key = "organize_button") {
+                                            TextButton(onClick = { organize = true }, modifier = Modifier.fillMaxWidth()) {
+                                                Icon(painterResource(R.drawable.ic_list), null, Modifier.size(18.dp), tint = c.accent)
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(stringResource(R.string.organize), color = c.accent)
+                                            }
                                         }
                                     }
                                 }
-                            }
-                            PhonePage.TIDES -> if (state != null) {
-                                item { HeroCard(state) }
-                                if (state.load.data != null) {
-                                    item { ChartCard(state) }
-                                    item { UpcomingCard(state) }
+                                PhonePage.TIDES -> if (state != null) {
+                                    card("hero", 0) { HeroCard(state) }
+                                    if (state.load.data != null) {
+                                        card("chart", 1) { ChartCard(state) }
+                                        card("coefs", 2) { CoefficientsCard(state) }
+                                        card("upcoming", 3) { UpcomingCard(state) }
+                                    }
                                 }
+                                PhonePage.PHOTO -> if (state != null) {
+                                    card("photo", 0) { PhotoDayCard(state) }
+                                    card("sun", 1) { SunCard(state) }
+                                    card("night", 2) { NightSkyCard(state) }
+                                    card("moon", 3) { MoonSunCard(state) }
+                                }
+                                PhonePage.MOON -> if (state != null) {
+                                    card("moon", 0) { MoonSunCard(state) }
+                                    card("night", 1) { NightSkyCard(state) }
+                                }
+                                PhonePage.SETTINGS -> card("settings", 0) { SettingsCard(state, settingsVm) }
                             }
-                            PhonePage.PHOTO -> if (state != null) {
-                                item { PhotoDayCard(state) }
-                                item { MoonSunCard(state) }
-                            }
-                            PhonePage.MOON -> if (state != null) item { MoonSunCard(state) }
-                            PhonePage.SETTINGS -> item { SettingsCard(state, settingsVm) }
                         }
                     }
                 }
@@ -271,6 +324,9 @@ private fun HomeBlockContent(b: HomeBlock, state: TideUiState) {
         HomeBlock.UPCOMING -> if (state.load.data != null) UpcomingCard(state)
         HomeBlock.PHOTO -> PhotoSummaryCard(state)
         HomeBlock.MOON -> MoonSunCard(state)
+        HomeBlock.COEFFICIENTS -> if (state.load.data != null) CoefficientsCard(state)
+        HomeBlock.SUN -> SunCard(state)
+        HomeBlock.NIGHT_SKY -> NightSkyCard(state)
     }
 }
 
@@ -292,33 +348,73 @@ private fun DrawerItem(label: Int, icon: Int, selected: Boolean, onClick: () -> 
     )
 }
 
-/** Mode « Organiser » : flèches pour monter ou descendre chaque bloc (ordre mémorisé). */
+/**
+ * Mode « Organiser » : flèches pour monter ou descendre un bloc, croix pour le retirer de l'accueil,
+ * « + » pour ajouter un bloc masqué. Ordre et choix mémorisés.
+ */
 @Composable
-private fun OrganizeCard(blocks: List<HomeBlock>, onDone: () -> Unit, onChange: (List<HomeBlock>) -> Unit) {
+private fun OrganizeCard(
+    blocks: List<HomeBlock>,
+    hidden: Set<HomeBlock>,
+    onDone: () -> Unit,
+    onChange: (order: List<HomeBlock>, hidden: Set<HomeBlock>) -> Unit,
+) {
     val c = LocalTidalColors.current
+    val visible = blocks.filter { it !in hidden }
+    val available = blocks.filter { it in hidden }
     fun move(i: Int, delta: Int) {
-        val l = blocks.toMutableList()
+        val l = visible.toMutableList()
         l.add(i + delta, l.removeAt(i))
-        onChange(l)
+        onChange(l + available, hidden)
     }
     PhoneCard {
         SectionTitle(stringResource(R.string.organize))
         Text(stringResource(R.string.organize_hint), color = c.textMuted, fontSize = 14.sp)
-        Spacer(Modifier.height(8.dp))
-        blocks.forEachIndexed { i, b ->
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.home_on), color = c.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        visible.forEachIndexed { i, b ->
             if (i > 0) HorizontalDivider(color = c.grid)
             val name = stringResource(b.title)
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().animateContentSize().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(name, color = c.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
                 IconButton(onClick = { move(i, -1) }, enabled = i > 0) {
                     Icon(painterResource(R.drawable.ic_arrow_up), stringResource(R.string.move_up, name), tint = if (i > 0) c.accent else c.grid)
                 }
-                IconButton(onClick = { move(i, 1) }, enabled = i < blocks.lastIndex) {
-                    Icon(painterResource(R.drawable.ic_arrow_down), stringResource(R.string.move_down, name), tint = if (i < blocks.lastIndex) c.accent else c.grid)
+                IconButton(onClick = { move(i, 1) }, enabled = i < visible.lastIndex) {
+                    Icon(painterResource(R.drawable.ic_arrow_down), stringResource(R.string.move_down, name), tint = if (i < visible.lastIndex) c.accent else c.grid)
+                }
+                IconButton(onClick = { onChange(blocks, hidden + b) }) {
+                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.home_remove, name), tint = c.alert)
                 }
             }
         }
-        TextButton(onClick = onDone, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.organize_done), color = c.accent) }
+        Spacer(Modifier.height(14.dp))
+        Text(stringResource(R.string.home_add), color = c.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        if (available.isEmpty()) {
+            Text(stringResource(R.string.home_all_added), color = c.textMuted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        available.forEach { b ->
+            val name = stringResource(b.title)
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onChange(visible + b + (available - b), hidden - b) }.padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(name, color = c.textMuted, fontSize = 16.sp, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                IconButton(onClick = { onChange(visible + b + (available - b), hidden - b) }) {
+                    Icon(painterResource(R.drawable.ic_add), stringResource(R.string.home_add_block, name), tint = c.accent)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { onChange(HomeBlock.entries.toList(), HomeBlock.hidden(null)) }) {
+                Icon(painterResource(R.drawable.ic_restore), null, Modifier.size(16.dp), tint = c.textMuted)
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.home_reset), color = c.textMuted)
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onDone) { Text(stringResource(R.string.organize_done), color = c.accent, fontWeight = FontWeight.SemiBold) }
+        }
     }
 }
 
@@ -329,10 +425,7 @@ private fun Header(title: String, state: TideUiState?, onMenu: () -> Unit, onPic
         IconButton(onClick = onMenu) {
             Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.open_menu), tint = c.text)
         }
-        Text(
-            title, color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
+        RollingText(title, c.text, 20.sp, FontWeight.SemiBold, Modifier.weight(1f).semantics { heading() })
         TextButton(onClick = onPickPort) {
             Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(16.dp), tint = c.accent)
             Spacer(Modifier.width(4.dp))
@@ -388,14 +481,15 @@ private fun PhotoDayCard(state: TideUiState) {
             IconButton(onClick = { offset-- }) {
                 Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.previous_day), tint = c.accent)
             }
-            Text(
+            SlidingDayLabel(
+                offset,
                 when (offset) {
                     0 -> stringResource(R.string.today)
                     1 -> stringResource(R.string.tomorrow)
                     -1 -> stringResource(R.string.yesterday)
                     else -> fmt.dayLong(day.atStartOfDay(zone).toInstant().plusSeconds(43_200), zone)
                 },
-                color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
+                Modifier.weight(1f),
             )
             IconButton(onClick = { offset++ }) {
                 Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.next_day), tint = c.accent)
@@ -425,17 +519,27 @@ private fun LightTimelineWithHours(state: TideUiState, day: LocalDate, now: Inst
 }
 
 @Composable
-private fun PhoneCard(content: @Composable ColumnScope.() -> Unit) {
+internal fun PhoneCard(content: @Composable ColumnScope.() -> Unit) {
     val c = LocalTidalColors.current
+    val shape = RoundedCornerShape(24.dp)
     Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = c.surface.copy(alpha = if (c.isDark) 0.75f else 1f)),
-        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = c.surface.copy(alpha = if (c.isDark) 0.82f else 1f)),
+        modifier = Modifier.fillMaxWidth()
+            // Ombre douce teintée (lueur turquoise en sombre, ombre bleutée en clair).
+            .shadow(
+                elevation = if (c.isDark) 14.dp else 8.dp, shape = shape,
+                ambientColor = if (c.isDark) c.accent.copy(alpha = 0.35f) else Brand.Night.copy(alpha = 0.25f),
+                spotColor = if (c.isDark) Color.Black else Brand.Night.copy(alpha = 0.3f),
+            )
+            // Liseré lumineux en haut de carte : effet de relief « verre ».
+            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (c.isDark) 0.10f else 0.6f), Color.Transparent)), shape)
+            .animateContentSize(),
     ) { Column(Modifier.padding(18.dp), content = content) }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(text.uppercase(), color = LocalTidalColors.current.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
     Spacer(Modifier.height(10.dp))
 }
@@ -466,12 +570,12 @@ private fun HeroCard(state: TideUiState) {
                     stringResource(if (rising) R.string.tide_rising else R.string.tide_falling).uppercase(),
                     color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp,
                 )
-                Text(fmt.height(snap.heightM), color = c.text, fontSize = 54.sp, fontWeight = FontWeight.Light)
+                RollingText(fmt.height(snap.heightM), c.text, 54.sp, FontWeight.Light)
                 Text(
                     stringResource(if (next.type == TideType.HIGH) R.string.next_high else R.string.next_low) + " " + fmt.time(next.time, zone),
                     color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Medium,
                 )
-                Text(stringResource(R.string.in_duration, fmt.countdown(snap.timeToNext())), color = c.accentBright, fontSize = 15.sp)
+                RollingText(stringResource(R.string.in_duration, fmt.countdown(snap.timeToNext())), c.accentBright, 15.sp)
             }
         }
         val coef = if (state.settings.showCoefficients) TideCalculator.dayCoefficient(state.today, zone, state.load.data!!.events) else null
@@ -506,14 +610,15 @@ private fun ChartCard(state: TideUiState) {
             IconButton(onClick = { offset-- }, enabled = days.any { it < day }) {
                 Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.previous_day), tint = c.accent)
             }
-            Text(
+            SlidingDayLabel(
+                offset,
                 when (offset) {
                     0 -> stringResource(R.string.today)
                     1 -> stringResource(R.string.tomorrow)
                     -1 -> stringResource(R.string.yesterday)
                     else -> fmt.dayLong(start.plusSeconds(43_200), zone)
                 },
-                color = c.text, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
+                Modifier.weight(1f),
             )
             IconButton(onClick = { offset++ }, enabled = days.any { it > day }) {
                 Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.next_day), tint = c.accent)
@@ -600,7 +705,7 @@ private fun MoonSunCard(state: TideUiState) {
 }
 
 @Composable
-private fun InfoLine(label: String, value: String, highlight: Boolean = false) {
+internal fun InfoLine(label: String, value: String, highlight: Boolean = false) {
     val c = LocalTidalColors.current
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text(label, color = c.textMuted, fontSize = 15.sp)
@@ -662,6 +767,10 @@ private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
         state?.load?.data?.sourceStationName?.let { InfoLine(stringResource(R.string.station), it) }
         InfoLine(stringResource(R.string.version), BuildConfig.VERSION_NAME)
         UpdateBanner(showIdle = true)
+        val uri = LocalUriHandler.current
+        TextButton(onClick = { runCatching { uri.openUri(RELEASES_URL) } }) {
+            Text(stringResource(R.string.version_history), color = c.accent)
+        }
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.source_note), color = c.textMuted, fontSize = 12.sp)
         Spacer(Modifier.height(4.dp))

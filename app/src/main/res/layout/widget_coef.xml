@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget « Coefficients ». Les textes par défaut servent d'aperçu dans le sélecteur. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    style="@style/TideWidget_Root">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/title" style="@style/TideWidget_Title" android:text="Coefficients" />
+        <TextView android:id="@+id/port" style="@style/TideWidget_Port" android:text="Brest" />
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView android:id="@+id/big" style="@style/TideWidget_Big" android:text="92" />
+            <TextView android:id="@+id/sub" style="@style/TideWidget_Sub" android:text="vives-eaux" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:orientation="vertical">
+        <LinearLayout style="@style/TideWidget_Row">
+            <TextView style="@style/TideWidget_RowLabel" android:text="Demain" />
+            <TextView style="@style/TideWidget_RowValue" android:text="95 · vives-eaux" android:textColor="@color/cyan" />
+        </LinearLayout>
+        <LinearLayout style="@style/TideWidget_Row">
+            <TextView style="@style/TideWidget_RowLabel" android:text="mer 10 déc" />
+            <TextView style="@style/TideWidget_RowValue" android:text="98 · vives-eaux" android:textColor="@color/cyan" />
+        </LinearLayout>
+        <LinearLayout style="@style/TideWidget_Row">
+            <TextView style="@style/TideWidget_RowLabel" android:text="jeu 11 déc" />
+            <TextView style="@style/TideWidget_RowValue" android:text="96 · vives-eaux" android:textColor="@color/cyan" />
+        </LinearLayout>
+        <LinearLayout style="@style/TideWidget_Row">
+            <TextView style="@style/TideWidget_RowLabel" android:text="ven 12 déc" />
+            <TextView style="@style/TideWidget_RowValue" android:text="89 · vives-eaux" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

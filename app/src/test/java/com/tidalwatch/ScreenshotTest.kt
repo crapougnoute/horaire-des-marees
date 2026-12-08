@@ -126,13 +126,13 @@ private object FixedTime : TimeSource {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "fr-rFR-w411dp-h891dp-normal-long-notround-port-xxhdpi", application = ScreenshotApp::class)
 class PhoneScreenshotTest {
-    private fun shot(name: String, dark: Boolean, page: PhonePage = PhonePage.HOME, menu: Boolean = false) {
+    private fun shot(name: String, dark: Boolean, page: PhonePage = PhonePage.HOME, menu: Boolean = false, organize: Boolean = false) {
         val s = ScreenshotTest().state()
         val app = RuntimeEnvironment.getApplication()
         val settingsVm = SettingsViewModel(app)
         val portsVm = PortsViewModel(app)
         captureRoboImage("screenshots/$name.png") {
-            PhoneTheme(dark = dark, reduceMotion = true) { PhoneHome(s, settingsVm, portsVm, startPage = page, startWithMenuOpen = menu) }
+            PhoneTheme(dark = dark, reduceMotion = true) { PhoneHome(s, settingsVm, portsVm, startPage = page, startWithMenuOpen = menu, startOrganizing = organize) }
         }
     }
 
@@ -147,40 +147,73 @@ class PhoneScreenshotTest {
 
     @Config(qualifiers = "fr-rFR-w411dp-h1500dp-normal-long-notround-port-xxhdpi")
     @Test fun phonePhoto() = shot("7e_telephone_photo", dark = true, page = PhonePage.PHOTO)
+
+    @Config(qualifiers = "fr-rFR-w411dp-h1500dp-normal-long-notround-port-xxhdpi")
+    @Test fun phoneOrganize() = shot("7f_telephone_organiser", dark = true, organize = true)
+
+    @Config(qualifiers = "fr-rFR-w411dp-h2400dp-normal-long-notround-port-xxhdpi")
+    @Test fun phoneTides() = shot("7g_telephone_marees", dark = false, page = PhonePage.TIDES)
 }
 
-/** Widgets d'écran d'accueil du téléphone, posés sur un fond d'écran neutre. */
+/** Widgets d'écran d'accueil du téléphone, posés sur un fond d'écran neutre (une planche par série). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "fr-rFR-w411dp-h891dp-normal-long-notround-port-xxhdpi", application = ScreenshotApp::class)
 class WidgetScreenshotTest {
-    @Test fun widgets() {
+    private val ctx get() = RuntimeEnvironment.getApplication()
+
+    private fun data(): com.tidalwatch.widget.WidgetData {
         val s = ScreenshotTest().state()
-        val ctx = RuntimeEnvironment.getApplication()
-        val cached = s.port to s.load.data!!
+        return com.tidalwatch.widget.WidgetData(s.port, s.load.data!!, s.now, showCoef = true)
+    }
+
+    /** Rendu d'un widget à sa taille en dp, comme le ferait l'écran d'accueil. */
+    private fun render(w: com.tidalwatch.widget.BaseTideWidget, wDp: Int, hDp: Int): android.view.View {
         val d = ctx.resources.displayMetrics.density
-        fun render(views: android.widget.RemoteViews, wDp: Int, hDp: Int): android.view.View {
-            val parent = android.widget.FrameLayout(ctx)
-            val v = views.apply(ctx, parent)
-            v.measure(
-                android.view.View.MeasureSpec.makeMeasureSpec((wDp * d).toInt(), android.view.View.MeasureSpec.EXACTLY),
-                android.view.View.MeasureSpec.makeMeasureSpec((hDp * d).toInt(), android.view.View.MeasureSpec.EXACTLY),
-            )
-            v.layout(0, 0, v.measuredWidth, v.measuredHeight)
-            return v
-        }
         val options = android.os.Bundle().apply {
-            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 360)
-            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180)
+            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, wDp)
+            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, hDp)
         }
-        val small = render(com.tidalwatch.widget.TideWidgets.nowViews(ctx, cached, s.now), 170, 170)
-        val big = render(com.tidalwatch.widget.TideWidgets.curveViews(ctx, cached, s.now, true, options), 360, 180)
-        val m = (20 * d).toInt()
-        val bmp = android.graphics.Bitmap.createBitmap(big.width + 2 * m, small.height + big.height + 3 * m, android.graphics.Bitmap.Config.ARGB_8888)
+        // Le remplissage ne doit jamais échouer silencieusement (sinon le widget afficherait « Ouvrez l'application »).
+        org.junit.Assert.assertTrue(w.javaClass.simpleName, w.fill(android.widget.RemoteViews(ctx.packageName, w.layout), ctx, data(), options))
+        val views = com.tidalwatch.widget.TideWidgets.views(ctx, w, data(), options)
+        val v = views.apply(ctx, android.widget.FrameLayout(ctx))
+        v.measure(
+            android.view.View.MeasureSpec.makeMeasureSpec((wDp * d).toInt(), android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec((hDp * d).toInt(), android.view.View.MeasureSpec.EXACTLY),
+        )
+        v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+        return v
+    }
+
+    /** Planche : lignes de widgets (chaque ligne = liste de paires widget / taille). */
+    private fun board(name: String, rows: List<List<Triple<com.tidalwatch.widget.BaseTideWidget, Int, Int>>>) {
+        val d = ctx.resources.displayMetrics.density
+        val m = (16 * d).toInt()
+        val views = rows.map { row -> row.map { (w, wDp, hDp) -> render(w, wDp, hDp) } }
+        val width = views.maxOf { row -> row.sumOf { it.width } + m * (row.size + 1) }
+        val height = views.sumOf { row -> row.maxOf { it.height } } + m * (views.size + 1)
+        val bmp = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
         val cv = android.graphics.Canvas(bmp)
         cv.drawColor(0xFF4A5A6A.toInt())
-        cv.save(); cv.translate(m.toFloat(), m.toFloat()); small.draw(cv); cv.restore()
-        cv.save(); cv.translate(m.toFloat(), (2 * m + small.height).toFloat()); big.draw(cv); cv.restore()
-        bmp.captureRoboImage("screenshots/8_widgets.png")
+        var y = m
+        views.forEach { row ->
+            var x = m
+            row.forEach { v -> cv.save(); cv.translate(x.toFloat(), y.toFloat()); v.draw(cv); cv.restore(); x += v.width + m }
+            y += row.maxOf { it.height } + m
+        }
+        bmp.captureRoboImage("screenshots/$name.png")
     }
+
+    @Test fun widgets() = board("8_widgets", listOf(
+        listOf(Triple(com.tidalwatch.widget.TideNowWidget(), 170, 170), Triple(com.tidalwatch.widget.TideClockWidget(), 170, 170)),
+        listOf(Triple(com.tidalwatch.widget.TideCurveWidget(), 356, 180)),
+        listOf(Triple(com.tidalwatch.widget.NextTidesWidget(), 220, 180), Triple(com.tidalwatch.widget.CoefficientsWidget(), 120, 180)),
+    ))
+
+    @Test fun skyWidgets() = board("9_widgets_ciel", listOf(
+        listOf(Triple(com.tidalwatch.widget.PhotoLightWidget(), 356, 190)),
+        listOf(Triple(com.tidalwatch.widget.NightSkyWidget(), 356, 180)),
+        listOf(Triple(com.tidalwatch.widget.MoonWidget(), 170, 200), Triple(com.tidalwatch.widget.SunWidget(), 170, 200)),
+    ))
 }

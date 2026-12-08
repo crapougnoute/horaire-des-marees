@@ -68,14 +68,27 @@ jobs:
           git add -A && git commit -qm "Captures ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" screenshots
 
-      - name: Publication de l'APK (release « latest »)
+      # Chaque version = une NOUVELLE release (v1.N) avec ses notes, tirées de la première section
+      # de CHANGELOG.md : l'historique des versions reste visible sur GitHub. La release est marquée
+      # « latest », ce que suit la mise à jour automatique de l'application (/releases/latest/download).
+      # Pas de nouvelle section dans CHANGELOG.md (ex. simple correction de doc) = pas de nouvelle release.
+      - name: Publication d'une nouvelle version (release + notes)
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
+          VERSION="1.$GITHUB_RUN_NUMBER"
+          HEADING=$(grep -m1 '^## ' CHANGELOG.md | sed 's/^## //')
+          awk '/^## /{n++; next} n==1' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "::error::CHANGELOG.md : section de version vide"; exit 1; }
+          PREVIOUS=$(gh release view --json name -q .name 2>/dev/null || true)
+          if [ "${PREVIOUS#* — }" = "$HEADING" ]; then
+            echo "Notes déjà publiées (« $HEADING ») : ajoutez une section à CHANGELOG.md pour publier une version."
+            exit 0
+          fi
+          printf '\n---\nAPK construit depuis %s. Aucune clé API : marées calculées hors ligne sur l’appareil.\n' "${GITHUB_SHA::7}" >> notes.md
           cp app/build/outputs/apk/release/*.apk horaire-des-marees.apk
           echo "$GITHUB_RUN_NUMBER" > version.txt
-          gh release delete latest --cleanup-tag -y || true
-          gh release create latest horaire-des-marees.apk version.txt --target "$GITHUB_SHA" \
-            --title "Horaire des Marées (dernière version)" \
-            --notes "APK release optimisé, construit automatiquement depuis main ($GITHUB_SHA). Aucune clé API : marées calculées sur la montre."
+          gh release create "v$VERSION" horaire-des-marees.apk version.txt --target "$GITHUB_SHA" \
+            --title "Horaire des Marées $VERSION — $HEADING" --notes-file notes.md --latest

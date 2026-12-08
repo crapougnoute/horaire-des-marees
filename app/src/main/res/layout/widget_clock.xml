@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget « Horloge des marées » : cadran dessiné, hauteur et prochaine marée au centre. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:padding="6dp">
+
+    <ImageView android:id="@+id/clock" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitCenter" android:src="@drawable/widget_clock_preview" android:importantForAccessibility="no" />
+
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center"
+        android:gravity="center_horizontal" android:orientation="vertical">
+        <TextView android:id="@+id/trend" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="montante" android:textColor="@color/turquoise" android:textSize="10sp" android:textStyle="bold"
+            android:textAllCaps="true" android:letterSpacing="0.1" />
+        <TextView android:id="@+id/height" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="4,8 m" android:textColor="@color/off_white" android:textSize="22sp" android:fontFamily="sans-serif-light"
+            android:shadowColor="#66000000" android:shadowDy="1" android:shadowRadius="3" />
+        <TextView android:id="@+id/next" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="PM 16:42" android:textColor="@color/cyan" android:textSize="12sp" />
+    </LinearLayout>
+</FrameLayout>
