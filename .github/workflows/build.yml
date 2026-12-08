@@ -57,16 +57,14 @@ jobs:
           name: test-reports
           path: "**/build/reports/tests/"
 
-      - name: Captures d'écran → branche screenshots
-        if: always() && github.ref == 'refs/heads/main'
-        run: |
-          [ -d app/screenshots ] || exit 0
-          cd app/screenshots
-          git init -q -b screenshots
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add -A && git commit -qm "Captures ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" screenshots
+      # Captures téléchargeables depuis la page du build ; pour mettre à jour le README,
+      # les copier dans docs/screenshots/ (une seule branche : main).
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-ecran
+          path: app/screenshots/
+          if-no-files-found: ignore
 
       # Chaque version = une NOUVELLE release (v1.N) avec ses notes, tirées de la première section
       # de CHANGELOG.md : l'historique des versions reste visible sur GitHub. La release est marquée

@@ -2,7 +2,7 @@
 """
 Génère core/src/main/resources/tides/world.tsv.gz : les marégraphes du monde entier.
 
-Sources (branche tide-data, workflow « Fetch open tide data ») :
+Sources (dossier raw/ du dépôt, workflow « Fetch open tide data ») :
   - raw/ticon3_world.txt.gz : TICON-3 (Hart-Davis, Dettmering & Seitz 2022, PANGAEA,
     doi:10.1594/PANGAEA.951610, CC BY 4.0) -> constantes harmoniques par rapport au niveau moyen
   - raw/cities1000.txt.gz : GeoNames (CC BY 4.0) -> nom du lieu le plus proche et fuseau horaire

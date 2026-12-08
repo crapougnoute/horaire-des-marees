@@ -20,21 +20,21 @@ Le fichier à télécharger : [**horaire-des-marees.apk**](https://github.com/cr
 
 | | | |
 |---|---|---|
-| ![Tableau de bord](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/1_tableau_de_bord.png) | ![Courbe](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/2_courbe.png) | ![Prochaines marées](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/3_prochaines_marees.png) |
-| ![Lune et soleil](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/4_lune_soleil.png) | ![Ports](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/5_ports.png) | ![Mode ambiant](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/1c_mode_ambiant.png) |
+| ![Tableau de bord](docs/screenshots/1_tableau_de_bord.png) | ![Courbe](docs/screenshots/2_courbe.png) | ![Prochaines marées](docs/screenshots/3_prochaines_marees.png) |
+| ![Lune et soleil](docs/screenshots/4_lune_soleil.png) | ![Ports](docs/screenshots/5_ports.png) | ![Mode ambiant](docs/screenshots/1c_mode_ambiant.png) |
 
 **Téléphone**
 
 | | |
 |---|---|
-| ![Téléphone](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/7_telephone.png) | ![Téléphone, thème clair](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/7b_telephone_clair.png) |
-| ![Photo et lumière](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/7e_telephone_photo.png) | ![Organiser l'accueil](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/7f_telephone_organiser.png) |
+| ![Téléphone](docs/screenshots/7_telephone.png) | ![Téléphone, thème clair](docs/screenshots/7b_telephone_clair.png) |
+| ![Photo et lumière](docs/screenshots/7e_telephone_photo.png) | ![Organiser l'accueil](docs/screenshots/7f_telephone_organiser.png) |
 
 **Widgets de l'écran d'accueil**
 
 | Marées | Ciel |
 |---|---|
-| ![Widgets marées](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/8_widgets.png) | ![Widgets ciel](https://raw.githubusercontent.com/crapougnoute/horaire-des-marees/screenshots/9_widgets_ciel.png) |
+| ![Widgets marées](docs/screenshots/8_widgets.png) | ![Widgets ciel](docs/screenshots/9_widgets_ciel.png) |
 
 ## Ce que fait l'application
 

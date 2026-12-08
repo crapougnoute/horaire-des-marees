@@ -104,12 +104,12 @@ Flux : `Écran ← ViewModel (StateFlow) ← AppContainer.loadTides() ← TideRe
 ./gradlew -PcoreOnly :core:test   # sans SDK Android
 ./gradlew test                    # tout
 ```
-Couverts : validation contre l'annuaire officiel de Brest (heures, hauteurs, coefficients), interpolation et règle du cosinus, tendance, prochaines PM/BM, absence d'extrapolation, jours civils été/hiver et jour du passage à l'heure d'été (23 h), coefficients, phases lunaires et lever/coucher du soleil comparés à des éphémérides, recherche de ports (accents, alias), Nantes sans données inventées, cache (réutilisation, recalcul quand il expire), planification des alertes. Les tests de l'app génèrent aussi les captures d'écran (`app/screenshots/`).
+Couverts : validation contre l'annuaire officiel de Brest (heures, hauteurs, coefficients), interpolation et règle du cosinus, tendance, prochaines PM/BM, absence d'extrapolation, jours civils été/hiver et jour du passage à l'heure d'été (23 h), coefficients, phases lunaires et lever/coucher du soleil comparés à des éphémérides, recherche de ports (accents, alias), Nantes sans données inventées, cache (réutilisation, recalcul quand il expire), planification des alertes. Les tests de l'app génèrent aussi les captures d'écran (`app/screenshots/`, copiées dans `docs/screenshots/` pour le README).
 
 ## Limites connues
 
 - Prédictions calculées ≠ annuaires officiels SHOM (écarts mesurés ci-dessus) ; pas d'effet de la météo (surcote, vent, pression).
-- Monde entier : environ 2 200 marégraphes TICON-3 dans `core/src/main/resources/tides/world.tsv.gz`, générés par `tools/generate_world.py` (données brutes de la branche `tide-data`). Nom = lieu GeoNames le plus proche (CC BY 4.0), fuseau horaire = celui de ce lieu. En France, les sites de la RAM du Shom gardent leur nom officiel et le zéro hydrographique ; ailleurs, les hauteurs sont au-dessus de la plus basse mer astronomique estimée (minimum prédit sur un an). Coefficient seulement sur la façade Atlantique / Manche / mer du Nord française. Aucune station n'est inventée : un lieu sans marégraphe n'apparaît pas.
+- Monde entier : environ 2 200 marégraphes TICON-3 dans `core/src/main/resources/tides/world.tsv.gz`, générés par `tools/generate_world.py` (données brutes dans `raw/`). Nom = lieu GeoNames le plus proche (CC BY 4.0), fuseau horaire = celui de ce lieu. En France, les sites de la RAM du Shom gardent leur nom officiel et le zéro hydrographique ; ailleurs, les hauteurs sont au-dessus de la plus basse mer astronomique estimée (minimum prédit sur un an). Coefficient seulement sur la façade Atlantique / Manche / mer du Nord française. Aucune station n'est inventée : un lieu sans marégraphe n'apparaît pas.
 - Recherche texte via le clavier/la dictée de la montre (pas de champ de saisie inline sur Wear OS).
 
 **Attribution** : constantes harmoniques TICON-3 © Hart-Davis, Dettmering & Seitz, CC BY 4.0 ; niveaux moyens © SHOM, Licence Ouverte 2.0.
