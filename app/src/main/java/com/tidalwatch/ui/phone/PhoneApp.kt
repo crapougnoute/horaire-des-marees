@@ -6,6 +6,50 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,10 +78,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
@@ -69,7 +109,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tidalwatch.BuildConfig
@@ -87,8 +126,6 @@ import com.tidalwatch.ui.screens.errorText
 import com.tidalwatch.ui.screens.leadText
 import com.tidalwatch.ui.screens.phaseName
 import com.tidalwatch.ui.theme.Brand
-import com.tidalwatch.ui.theme.DarkTidalColors
-import com.tidalwatch.ui.theme.LightTidalColors
 import com.tidalwatch.ui.theme.LocalReduceMotion
 import com.tidalwatch.ui.theme.LocalTidalColors
 import com.tidalwatch.ui.theme.TidalColors
@@ -99,12 +136,6 @@ import com.tidalwatch.appContainer
 import com.tidalwatch.update.UpdateState
 import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationDrawerItemDefaults
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.ui.BiasAlignment
 import com.tidalwatch.core.astro.SkyCalculator
 import com.tidalwatch.ui.components.LightTimeline
@@ -122,13 +153,13 @@ import java.time.LocalDate
 /** Historique des versions et notes de mise à jour (page des releases GitHub). */
 private const val RELEASES_URL = "https://github.com/crapougnoute/horaire-des-marees/releases"
 
-/** Thème téléphone : Material 3 « mobile » avec la palette de l'application. */
+/** Thème téléphone « Liquid Glass » : couleurs système d'Apple, Material 3 en dessous. */
 @Composable
 fun PhoneTheme(dark: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) {
-    val c = if (dark) DarkTidalColors else LightTidalColors
+    val c = if (dark) DarkGlassColors else LightGlassColors
     val scheme = if (dark) {
         darkColorScheme(
-            primary = c.accent, onPrimary = Brand.Night, secondary = c.accentBright, tertiary = c.alert,
+            primary = c.accent, onPrimary = Color.Black, secondary = c.accentBright, tertiary = c.alert,
             background = c.backgroundBottom, onBackground = c.text, surface = c.surface, onSurface = c.text,
             surfaceVariant = c.surfaceHigh, onSurfaceVariant = c.textMuted, outline = c.textMuted,
         )
@@ -144,13 +175,13 @@ fun PhoneTheme(dark: Boolean, reduceMotion: Boolean, content: @Composable () -> 
     }
 }
 
-/** Rubriques du menu (hamburger en haut à gauche). */
-enum class PhonePage(val title: Int, val icon: Int) {
-    HOME(R.string.menu_home, R.drawable.ic_home),
-    TIDES(R.string.menu_tides, R.drawable.ic_wave),
-    PHOTO(R.string.menu_photo, R.drawable.ic_camera),
-    MOON(R.string.menu_moon_only, R.drawable.ic_moon),
-    SETTINGS(R.string.menu_settings, R.drawable.ic_settings),
+/** Rubriques principales : un onglet chacune dans la barre du bas. Les ports s'ouvrent par le bouton loupe. */
+enum class PhonePage(val title: Int, val tab: Int, val icon: Int) {
+    HOME(R.string.menu_home, R.string.menu_home, R.drawable.ic_home),
+    TIDES(R.string.menu_tides, R.string.menu_tides, R.drawable.ic_wave),
+    PHOTO(R.string.menu_photo, R.string.tab_photo, R.drawable.ic_camera),
+    MOON(R.string.menu_moon_only, R.string.menu_moon_only, R.drawable.ic_moon),
+    SETTINGS(R.string.tab_settings, R.string.tab_settings, R.drawable.ic_settings),
 }
 
 /** Blocs de l'accueil, dans l'ordre par défaut ; l'utilisateur peut les réordonner. */
@@ -178,14 +209,17 @@ enum class HomeBlock(val title: Int, val shownByDefault: Boolean = true) {
     }
 }
 
-/** Téléphone : menu latéral par rubrique, accueil personnalisable. */
+/**
+ * Téléphone : scène défilante sous une couche de navigation en verre liquide
+ * (barre d'onglets flottante en bas, bouton de recherche de port en haut à droite).
+ * Chaque onglet garde sa position de défilement et l'état de ses cartes.
+ */
 @Composable
 fun PhoneHome(
     state: TideUiState?,
     settingsVm: SettingsViewModel,
     portsVm: PortsViewModel,
     startPage: PhonePage = PhonePage.HOME,
-    startWithMenuOpen: Boolean = false,
     startOrganizing: Boolean = false,
     requestedPage: PhonePage? = null,
     onPageShown: () -> Unit = {},
@@ -194,16 +228,35 @@ fun PhoneHome(
     var pickPort by rememberSaveable { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf(startPage) }
     var organize by rememberSaveable { mutableStateOf(startOrganizing) }
-    val drawer = rememberDrawerState(if (startWithMenuOpen) DrawerValue.Open else DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val settings by settingsVm.settings.collectAsStateWithLifecycle()
+    val lists = PhonePage.entries.map { rememberLazyListState() }
+    val list = lists[page.ordinal]
+    val pages = rememberSaveableStateHolder()
+    val backdrop = rememberBackdrop()
+    backdrop.scene = { list.firstVisibleItemIndex; list.firstVisibleItemScrollOffset }
 
-    // Appui sur un widget : ouvre directement la rubrique correspondante.
+    // Défilement cumulé, pour la parallaxe du fond (remis à zéro en haut de liste).
+    var sceneScroll by remember { mutableFloatStateOf(0f) }
+    val parallax = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                sceneScroll = (sceneScroll - consumed.y).coerceAtLeast(0f)
+                return Offset.Zero
+            }
+        }
+    }
+    LaunchedEffect(page, organize) {
+        sceneScroll = 0f
+        delay(800) // fin de l'apparition des cartes : le verre se met à jour
+        backdrop.touch()
+    }
+
+    // Appui sur un widget : ouvre directement l'onglet correspondant.
     LaunchedEffect(requestedPage) {
         if (requestedPage != null) {
             page = requestedPage
             organize = false
-            drawer.close()
             onPageShown()
         }
     }
@@ -212,106 +265,94 @@ fun PhoneHome(
         if (organize) organize = false else page = PhonePage.HOME
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawer,
-        drawerContent = {
-            ModalDrawerSheet(drawerContainerColor = c.surface) {
-                Column(
-                    Modifier.padding(12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                        .background(Brush.linearGradient(listOf(c.accent.copy(alpha = 0.35f), c.surfaceHigh)))
-                        .padding(horizontal = 18.dp, vertical = 20.dp),
-                ) {
-                    Text(stringResource(R.string.app_name), color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    state?.port?.let { Text(it.name + " · " + it.zone, color = c.textMuted, fontSize = 14.sp, maxLines = 1) }
-                }
-                PhonePage.entries.forEach { p ->
-                    DrawerItem(p.title, p.icon, selected = p == page) {
-                        page = p
-                        organize = false
-                        scope.launch { drawer.close() }
-                    }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 8.dp, horizontal = 24.dp), color = c.grid)
-                DrawerItem(R.string.menu_ports, R.drawable.ic_pin, selected = false) {
-                    pickPort = true
-                    scope.launch { drawer.close() }
-                }
-            }
-        },
-    ) {
-        Scaffold(containerColor = c.backgroundBottom) { insets ->
-            Box(
-                Modifier.fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(c.backgroundTop, c.backgroundBottom)))
-                    .padding(insets),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
-                    Header(
-                        title = stringResource(page.title),
-                        state = state,
-                        onMenu = { scope.launch { drawer.open() } },
-                        onPickPort = { pickPort = true },
-                    )
-                    // Une liste par rubrique (clé = rubrique) : chaque changement de page rejoue l'apparition des cartes.
-                    key(page, organize) {
-                        LazyColumn(
-                            Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            item(key = "update") { UpdateBanner(showIdle = false) }
-                            fun card(key: String, index: Int, content: @Composable () -> Unit) =
-                                item(key = key) { Box(Modifier.animateItem().enterAnimation(index)) { content() } }
-                            when (page) {
-                                PhonePage.HOME -> {
-                                    val blocks = HomeBlock.ordered(settings.homeOrder)
-                                    val hidden = HomeBlock.hidden(settings.homeHidden)
-                                    if (organize) {
-                                        card("organize", 0) {
-                                            OrganizeCard(
-                                                blocks, hidden, onDone = { organize = false },
-                                                onChange = { order, h -> settingsVm.setHomeLayout(order.map(HomeBlock::name), h.map(HomeBlock::name).toSet()) },
-                                            )
-                                        }
-                                    } else if (state != null) {
-                                        val visible = blocks.filter { it !in hidden }
-                                        if (visible.isEmpty()) card("empty", 0) { PhoneCard { Text(stringResource(R.string.home_empty), color = c.textMuted, fontSize = 15.sp) } }
-                                        visible.forEachIndexed { i, b -> card(b.name, i) { HomeBlockContent(b, state) } }
-                                        item(key = "organize_button") {
-                                            TextButton(onClick = { organize = true }, modifier = Modifier.fillMaxWidth()) {
-                                                Icon(painterResource(R.drawable.ic_list), null, Modifier.size(18.dp), tint = c.accent)
-                                                Spacer(Modifier.width(6.dp))
-                                                Text(stringResource(R.string.organize), color = c.accent)
-                                            }
+    fun select(p: PhonePage) {
+        if (p == page) scope.launch { list.animateScrollToItem(0) } // comme sur iPhone : retour en haut
+        else { page = p; organize = false }
+    }
+
+    val bars = WindowInsets.systemBars.asPaddingValues()
+    val top = bars.calculateTopPadding()
+    val bottom = bars.calculateBottomPadding()
+    val density = LocalDensity.current
+    val collapse = remember(list) {
+        derivedStateOf {
+            if (list.firstVisibleItemIndex > 0) 1f
+            else (list.firstVisibleItemScrollOffset / with(density) { 56.dp.toPx() }).coerceIn(0f, 1f)
+        }
+    }
+    val fmt = remember { TideFormat() }
+    val title = if (page == PhonePage.HOME) state?.port?.name ?: stringResource(R.string.menu_home) else stringResource(page.title)
+    val caption = state?.let { fmt.dayLong(it.now, it.port.timeZone) } ?: ""
+
+    Box(Modifier.fillMaxSize().background(c.backgroundBottom)) {
+        Box(Modifier.fillMaxSize().backdropSource(backdrop), contentAlignment = Alignment.TopCenter) {
+            GlassScene(scroll = { sceneScroll })
+            key(page) {
+                pages.SaveableStateProvider(page.name) {
+                    LazyColumn(
+                        Modifier.widthIn(max = 600.dp).fillMaxSize().nestedScroll(parallax),
+                        state = list,
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 56.dp, bottom = bottom + 104.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        item(key = "title") {
+                            LargeTitle(caption, title, onClick = if (page == PhonePage.HOME) ({ pickPort = true }) else null)
+                        }
+                        item(key = "update") { UpdateBanner(showIdle = false) }
+                        fun card(key: String, index: Int, content: @Composable () -> Unit) =
+                            item(key = key) { Box(Modifier.animateItem().enterAnimation(index)) { content() } }
+                        if (state == null && page != PhonePage.SETTINGS) card("loading", 0) { LoadingCard() }
+                        when (page) {
+                            PhonePage.HOME -> {
+                                val blocks = HomeBlock.ordered(settings.homeOrder)
+                                val hidden = HomeBlock.hidden(settings.homeHidden)
+                                if (organize) {
+                                    card("organize", 0) {
+                                        OrganizeCard(
+                                            blocks, hidden, onDone = { organize = false },
+                                            onChange = { order, h -> settingsVm.setHomeLayout(order.map(HomeBlock::name), h.map(HomeBlock::name).toSet()) },
+                                        )
+                                    }
+                                } else if (state != null) {
+                                    val visible = blocks.filter { it !in hidden }
+                                    if (visible.isEmpty()) card("empty", 0) { PhoneCard { Text(stringResource(R.string.home_empty), color = c.textMuted, fontSize = 15.sp) } }
+                                    visible.forEachIndexed { i, b -> card(b.name, i) { HomeBlockContent(b, state) } }
+                                    item(key = "organize_button") {
+                                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                            GlassPill(R.drawable.ic_list, stringResource(R.string.organize), onClick = { organize = true })
                                         }
                                     }
                                 }
-                                PhonePage.TIDES -> if (state != null) {
-                                    card("hero", 0) { HeroCard(state) }
-                                    if (state.load.data != null) {
-                                        card("chart", 1) { ChartCard(state) }
-                                        card("coefs", 2) { CoefficientsCard(state) }
-                                        card("upcoming", 3) { UpcomingCard(state) }
-                                    }
-                                }
-                                PhonePage.PHOTO -> if (state != null) {
-                                    card("photo", 0) { PhotoDayCard(state) }
-                                    card("sun", 1) { SunCard(state) }
-                                    card("night", 2) { NightSkyCard(state) }
-                                    card("moon", 3) { MoonSunCard(state) }
-                                }
-                                PhonePage.MOON -> if (state != null) {
-                                    card("moon", 0) { MoonSunCard(state) }
-                                    card("night", 1) { NightSkyCard(state) }
-                                }
-                                PhonePage.SETTINGS -> card("settings", 0) { SettingsCard(state, settingsVm) }
                             }
+                            PhonePage.TIDES -> if (state != null) {
+                                card("hero", 0) { HeroCard(state) }
+                                if (state.load.data != null) {
+                                    card("chart", 1) { ChartCard(state) }
+                                    card("coefs", 2) { CoefficientsCard(state) }
+                                    card("upcoming", 3) { UpcomingCard(state) }
+                                }
+                            }
+                            PhonePage.PHOTO -> if (state != null) {
+                                card("photo", 0) { PhotoDayCard(state) }
+                                card("sun", 1) { SunCard(state) }
+                                card("night", 2) { NightSkyCard(state) }
+                                card("moon", 3) { MoonSunCard(state) }
+                            }
+                            PhonePage.MOON -> if (state != null) {
+                                card("moon", 0) { MoonSunCard(state) }
+                                card("night", 1) { NightSkyCard(state) }
+                            }
+                            PhonePage.SETTINGS -> card("settings", 0) { SettingsCards(state, settingsVm, onPickPort = { pickPort = true }) }
                         }
                     }
                 }
             }
         }
+        TopBar(title, collapse::value, top, backdrop, onPickPort = { pickPort = true })
+        GlassTabBar(
+            page, ::select, backdrop,
+            Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = bottom + 10.dp),
+        )
     }
     if (pickPort) PortPicker(portsVm, onDismiss = { pickPort = false })
 }
@@ -330,22 +371,176 @@ private fun HomeBlockContent(b: HomeBlock, state: TideUiState) {
     }
 }
 
+/** Grand titre à la façon iOS (date en surtitre). Sur l'accueil, le titre est le port : un appui en change. */
 @Composable
-private fun DrawerItem(label: Int, icon: Int, selected: Boolean, onClick: () -> Unit) {
+private fun LargeTitle(caption: String, title: String, onClick: (() -> Unit)?) {
     val c = LocalTidalColors.current
-    NavigationDrawerItem(
-        label = { Text(stringResource(label), fontSize = 16.sp) },
-        icon = { Icon(painterResource(icon), null, Modifier.size(22.dp)) },
-        selected = selected,
-        onClick = onClick,
-        colors = NavigationDrawerItemDefaults.colors(
-            selectedContainerColor = c.accent.copy(alpha = 0.2f),
-            unselectedContainerColor = Color.Transparent,
-            selectedTextColor = c.text, unselectedTextColor = c.text,
-            selectedIconColor = c.accent, unselectedIconColor = c.textMuted,
-        ),
-        modifier = Modifier.padding(horizontal = 12.dp),
-    )
+    Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, bottom = 2.dp)) {
+        Text(caption.uppercase(), color = c.textMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp)
+        Row(
+            Modifier.then(if (onClick != null) Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = stringResource(R.string.change_port), onClick = onClick) else Modifier),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title, color = c.text, fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+            )
+            if (onClick != null) {
+                Spacer(Modifier.width(6.dp))
+                Icon(painterResource(R.drawable.ic_arrow_down), null, Modifier.size(22.dp), tint = c.accent)
+            }
+        }
+    }
+}
+
+/** Haut d'écran : effet de bord de défilement (fondu de la scène) et titre compact qui apparaît en défilant. */
+@Composable
+private fun TopBar(title: String, collapse: () -> Float, top: Dp, backdrop: Backdrop, onPickPort: () -> Unit) {
+    val c = LocalTidalColors.current
+    Box(Modifier.fillMaxWidth().height(top + 60.dp)) {
+        Box(
+            Modifier.matchParentSize().graphicsLayer { alpha = collapse() }.background(
+                Brush.verticalGradient(
+                    0f to c.backgroundTop.copy(alpha = 0.94f), 0.6f to c.backgroundTop.copy(alpha = 0.6f), 1f to c.backgroundTop.copy(alpha = 0f),
+                ),
+            ),
+        )
+        Text(
+            title, color = c.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 72.dp, end = 72.dp, bottom = 19.dp)
+                .graphicsLayer { alpha = collapse(); translationY = (1f - collapse()) * 6.dp.toPx() },
+        )
+        GlassIconButton(
+            R.drawable.ic_search, stringResource(R.string.change_port), backdrop, onPickPort,
+            Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp),
+        )
+    }
+}
+
+/**
+ * Barre d'onglets flottante en verre liquide. L'onglet actif est marqué par une goutte de verre
+ * qui glisse avec un ressort, s'étire pendant le mouvement et grossit ce qu'elle survole.
+ */
+@Composable
+private fun GlassTabBar(page: PhonePage, onSelect: (PhonePage) -> Unit, backdrop: Backdrop, modifier: Modifier) {
+    val c = LocalTidalColors.current
+    val reduce = LocalReduceMotion.current
+    val tabs = PhonePage.entries
+    val x = remember { Animatable(page.ordinal.toFloat()) }
+    LaunchedEffect(page) {
+        if (reduce) x.snapTo(page.ordinal.toFloat())
+        else x.animateTo(page.ordinal.toFloat(), spring(dampingRatio = 0.68f, stiffness = 320f))
+    }
+    val shape = RoundedCornerShape(50)
+    BoxWithConstraints(
+        modifier.widthIn(max = 520.dp).fillMaxWidth().height(64.dp)
+            .shadow(20.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.35f))
+            .liquidGlass(backdrop, 32.dp, c.glassTint)
+            .selectableGroup(),
+    ) {
+        val tabW = maxWidth / tabs.size
+        // Vitesse normalisée de la goutte : sert à l'étirer et la gonfler pendant le trajet.
+        val v = (abs(x.velocity) / 8f).coerceIn(0f, 1f)
+        Box(
+            Modifier
+                .offset { IntOffset((x.value * tabW.toPx() + 4.dp.toPx() - v * 10.dp.toPx()).roundToInt(), 0) }
+                .width(tabW - 8.dp + 20.dp * v).fillMaxHeight().padding(vertical = 5.dp)
+                .graphicsLayer { scaleY = 1f + 0.10f * v; scaleX = 1f + 0.04f * v }
+                .liquidGlass(
+                    backdrop, 28.dp, c.accent.copy(alpha = if (c.isDark) 0.16f else 0.12f),
+                    refraction = 12.dp, depth = 16.dp, zoom = 1.06f + 0.10f * v, dispersion = 0.2f, highlight = 1.2f, press = v,
+                ),
+        )
+        Row(Modifier.fillMaxSize()) {
+            tabs.forEach { p -> TabItem(p, p == page, Modifier.weight(1f)) { onSelect(p) } }
+        }
+    }
+}
+
+@Composable
+private fun TabItem(p: PhonePage, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = LocalTidalColors.current
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.86f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "tab")
+    val tint by animateColorAsState(if (selected) c.accent else c.text.copy(alpha = 0.78f), label = "tabTint")
+    Column(
+        modifier.fillMaxHeight()
+            .selectable(selected, interactionSource = source, indication = null, role = Role.Tab, onClick = onClick)
+            .graphicsLayer { scaleX = scale; scaleY = scale },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(painterResource(p.icon), null, Modifier.size(24.dp), tint = tint)
+        Spacer(Modifier.height(2.dp))
+        Text(
+            stringResource(p.tab), color = tint, fontSize = 10.sp, maxLines = 1,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        )
+    }
+}
+
+/** Bouton rond en verre (flottant si [backdrop] est donné, sinon posé sur une carte). Il gonfle sous le doigt. */
+@Composable
+internal fun GlassIconButton(
+    icon: Int,
+    description: String,
+    backdrop: Backdrop?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    enabled: Boolean = true,
+) {
+    val c = LocalTidalColors.current
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val k by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "press")
+    Box(
+        modifier.size(size)
+            .graphicsLayer { scaleX = 1f + 0.12f * k; scaleY = 1f + 0.12f * k }
+            .then(if (backdrop != null) Modifier.shadow(10.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.3f)) else Modifier)
+            .liquidGlass(
+                backdrop, size / 2, if (backdrop != null) c.glassTint else c.accent.copy(alpha = 0.10f),
+                refraction = 9.dp, depth = 12.dp, zoom = 1.08f, press = k,
+            )
+            .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(size * 0.46f), tint = if (enabled) (if (backdrop != null) c.text else c.accent) else c.grid)
+    }
+}
+
+/** Bouton capsule en verre posé sur la scène (ex. « Organiser »). */
+@Composable
+private fun GlassPill(icon: Int, label: String, onClick: () -> Unit) {
+    val c = LocalTidalColors.current
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val k by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "pill")
+    Row(
+        Modifier.graphicsLayer { scaleX = 1f + 0.06f * k; scaleY = 1f + 0.06f * k }
+            .liquidGlass(null, 22.dp, c.cardFill, highlight = 1f + k)
+            .clickable(source, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), null, Modifier.size(18.dp), tint = c.accent)
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun LoadingCard() {
+    val c = LocalTidalColors.current
+    PhoneCard {
+        Row(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(22.dp), color = c.accent, strokeWidth = 2.5.dp)
+            Spacer(Modifier.width(12.dp))
+            Text(stringResource(R.string.loading), color = c.textMuted, fontSize = 15.sp)
+        }
+    }
 }
 
 /**
@@ -418,22 +613,6 @@ private fun OrganizeCard(
     }
 }
 
-@Composable
-private fun Header(title: String, state: TideUiState?, onMenu: () -> Unit, onPickPort: () -> Unit) {
-    val c = LocalTidalColors.current
-    Row(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onMenu) {
-            Icon(painterResource(R.drawable.ic_menu), stringResource(R.string.open_menu), tint = c.text)
-        }
-        RollingText(title, c.text, 20.sp, FontWeight.SemiBold, Modifier.weight(1f).semantics { heading() })
-        TextButton(onClick = onPickPort) {
-            Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(16.dp), tint = c.accent)
-            Spacer(Modifier.width(4.dp))
-            Text(state?.port?.name ?: "—", color = c.text, fontSize = 16.sp, maxLines = 1)
-        }
-    }
-}
-
 /** Accueil : lumière actuelle, prochain moment photo et heures bleue / dorée du jour. */
 @Composable
 private fun PhotoSummaryCard(state: TideUiState) {
@@ -478,9 +657,7 @@ private fun PhotoDayCard(state: TideUiState) {
     val sun = SkyCalculator.sun(state.now, port.latitude, port.longitude)
     PhoneCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { offset-- }) {
-                Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.previous_day), tint = c.accent)
-            }
+            GlassIconButton(R.drawable.ic_chevron_left, stringResource(R.string.previous_day), null, { offset-- }, size = 38.dp)
             SlidingDayLabel(
                 offset,
                 when (offset) {
@@ -491,9 +668,7 @@ private fun PhotoDayCard(state: TideUiState) {
                 },
                 Modifier.weight(1f),
             )
-            IconButton(onClick = { offset++ }) {
-                Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.next_day), tint = c.accent)
-            }
+            GlassIconButton(R.drawable.ic_chevron_right, stringResource(R.string.next_day), null, { offset++ }, size = 38.dp)
         }
         LightTimelineWithHours(state, day, now = if (offset == 0) state.now else null)
         Spacer(Modifier.height(10.dp))
@@ -518,30 +693,38 @@ private fun LightTimelineWithHours(state: TideUiState, day: LocalDate, now: Inst
     }
 }
 
+/**
+ * Carte de contenu : matériau « standard » translucide SOUS la couche de navigation (comme chez Apple,
+ * le verre liquide est réservé aux commandes flottantes). Liseré lumineux en biais, voile clair en haut.
+ */
 @Composable
 internal fun PhoneCard(content: @Composable ColumnScope.() -> Unit) {
     val c = LocalTidalColors.current
-    val shape = RoundedCornerShape(24.dp)
-    Card(
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = c.surface.copy(alpha = if (c.isDark) 0.82f else 1f)),
-        modifier = Modifier.fillMaxWidth()
-            // Ombre douce teintée (lueur turquoise en sombre, ombre bleutée en clair).
-            .shadow(
-                elevation = if (c.isDark) 14.dp else 8.dp, shape = shape,
-                ambientColor = if (c.isDark) c.accent.copy(alpha = 0.35f) else Brand.Night.copy(alpha = 0.25f),
-                spotColor = if (c.isDark) Color.Black else Brand.Night.copy(alpha = 0.3f),
+    val shape = RoundedCornerShape(28.dp)
+    Column(
+        Modifier.fillMaxWidth()
+            .then(if (c.isDark) Modifier else Modifier.shadow(6.dp, shape, ambientColor = Color(0xFF0B2A4A).copy(alpha = 0.10f), spotColor = Color(0xFF0B2A4A).copy(alpha = 0.14f)))
+            .clip(shape)
+            .background(c.cardFill)
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (c.isDark) 0.06f else 0.30f), Color.Transparent), endY = 260f))
+            .border(
+                1.dp,
+                Brush.linearGradient(
+                    if (c.isDark) listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.12f))
+                    else listOf(Color.White, Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.8f)),
+                ),
+                shape,
             )
-            // Liseré lumineux en haut de carte : effet de relief « verre ».
-            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (c.isDark) 0.10f else 0.6f), Color.Transparent)), shape)
-            .animateContentSize(),
-    ) { Column(Modifier.padding(18.dp), content = content) }
+            .animateContentSize()
+            .padding(20.dp),
+        content = content,
+    )
 }
 
 @Composable
 internal fun SectionTitle(text: String) {
-    Text(text.uppercase(), color = LocalTidalColors.current.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
-    Spacer(Modifier.height(10.dp))
+    Text(text, color = LocalTidalColors.current.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
+    Spacer(Modifier.height(12.dp))
 }
 
 @Composable
@@ -607,9 +790,7 @@ private fun ChartCard(state: TideUiState) {
     val points = remember(day, data) { TideCalculator.curveOn(day, zone, data) }
     PhoneCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { offset-- }, enabled = days.any { it < day }) {
-                Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.previous_day), tint = c.accent)
-            }
+            GlassIconButton(R.drawable.ic_chevron_left, stringResource(R.string.previous_day), null, { offset-- }, size = 38.dp, enabled = days.any { it < day })
             SlidingDayLabel(
                 offset,
                 when (offset) {
@@ -620,9 +801,7 @@ private fun ChartCard(state: TideUiState) {
                 },
                 Modifier.weight(1f),
             )
-            IconButton(onClick = { offset++ }, enabled = days.any { it > day }) {
-                Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.next_day), tint = c.accent)
-            }
+            GlassIconButton(R.drawable.ic_chevron_right, stringResource(R.string.next_day), null, { offset++ }, size = 38.dp, enabled = days.any { it > day })
         }
         TideCurve(
             points = points, events = data.events, start = start, end = end,
@@ -715,7 +894,7 @@ internal fun InfoLine(label: String, value: String, highlight: Boolean = false) 
 }
 
 @Composable
-private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
+private fun SettingsCards(state: TideUiState?, vm: SettingsViewModel, onPickPort: () -> Unit) {
     val c = LocalTidalColors.current
     val fmt = remember { TideFormat() }
     val s by vm.settings.collectAsStateWithLifecycle()
@@ -735,11 +914,28 @@ private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
             setter(on)
         }
     }
+    // Réglages groupés à la façon iOS : une carte par thème.
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
     PhoneCard {
-        SectionTitle(stringResource(R.string.menu_settings))
+        SectionTitle(stringResource(R.string.current_port))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onPickPort).padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(state?.port?.name ?: "—", color = c.text, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                state?.port?.zone?.let { Text(it, color = c.textMuted, fontSize = 14.sp) }
+            }
+            Text(stringResource(R.string.change_port), color = c.accent, fontSize = 15.sp)
+            Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(18.dp), tint = c.accent)
+        }
+    }
+    PhoneCard {
+        SectionTitle(stringResource(R.string.section_display))
         SwitchLine(stringResource(R.string.dark_theme), s.darkTheme, vm::setDarkTheme)
         SwitchLine(stringResource(R.string.show_coefficients), s.showCoefficients, vm::setShowCoefficients)
-        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = c.grid)
+    }
+    PhoneCard {
         SectionTitle(stringResource(R.string.alerts))
         SwitchLine(stringResource(R.string.alert_high), s.alertHigh) { alert(vm::setAlertHigh, it) }
         if (s.alertHigh) ChoiceLine(stringResource(R.string.alert_lead), leadText(s.alertHighLeadMin), vm::cycleHighLead)
@@ -763,7 +959,9 @@ private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
         if (s.quietNight) Text(stringResource(R.string.quiet_night_desc), color = c.textMuted, fontSize = 13.sp)
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.alerts_note), color = c.textMuted, fontSize = 12.sp)
-        HorizontalDivider(Modifier.padding(vertical = 10.dp), color = c.grid)
+    }
+    PhoneCard {
+        SectionTitle(stringResource(R.string.section_about))
         state?.load?.data?.sourceStationName?.let { InfoLine(stringResource(R.string.station), it) }
         InfoLine(stringResource(R.string.version), BuildConfig.VERSION_NAME)
         UpdateBanner(showIdle = true)
@@ -779,6 +977,7 @@ private fun SettingsCard(state: TideUiState?, vm: SettingsViewModel) {
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.last_update, fmt.dayShort(d.fetchedAt, state.port.timeZone), fmt.time(d.fetchedAt, state.port.timeZone)), color = c.textMuted, fontSize = 12.sp)
         }
+    }
     }
 }
 
@@ -796,9 +995,34 @@ private fun ChoiceLine(label: String, value: String, onClick: () -> Unit) {
 @Composable
 private fun SwitchLine(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val c = LocalTidalColors.current
-    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = c.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = c.accent))
+    val source = remember { MutableInteractionSource() }
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, interactionSource = source, indication = null, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = c.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        GlassSwitch(checked, source)
+    }
+}
+
+/** Interrupteur façon iOS : piste verte, pastille qui s'étire sous le doigt et glisse avec un ressort. */
+@Composable
+private fun GlassSwitch(checked: Boolean, source: MutableInteractionSource) {
+    val c = LocalTidalColors.current
+    val pressed by source.collectIsPressedAsState()
+    val t by animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 420f), label = "switch")
+    val k by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "switchPress")
+    val off = if (c.isDark) Color.White.copy(alpha = 0.16f) else Color(0x29787880)
+    val on = if (c.isDark) Color(0xFF30D158) else Color(0xFF34C759)
+    Canvas(Modifier.size(51.dp, 31.dp)) {
+        drawRoundRect(lerp(off, on, t), cornerRadius = CornerRadius(size.height / 2))
+        val pad = 2.dp.toPx()
+        val d = size.height - 2 * pad
+        val w = d + 7.dp.toPx() * k
+        val x = pad + (size.width - 2 * pad - w) * t
+        drawRoundRect(Color.Black.copy(alpha = 0.14f), Offset(x, pad + 1.5.dp.toPx()), Size(w, d), CornerRadius(d / 2))
+        drawRoundRect(Color.White, Offset(x, pad), Size(w, d), CornerRadius(d / 2))
     }
 }
 
@@ -840,8 +1064,9 @@ private fun UpdateBanner(showIdle: Boolean) {
     }
     if (important) {
         Card(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = c.accent.copy(alpha = 0.18f)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, c.accent.copy(alpha = 0.35f)),
             modifier = Modifier.fillMaxWidth(),
         ) { Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), content = body) }
     } else {
@@ -849,7 +1074,8 @@ private fun UpdateBanner(showIdle: Boolean) {
     }
 }
 
-/** Choix du port : recherche, port le plus proche (GPS facultatif), liste. */
+/** Choix du port : feuille en verre (recherche, liste) qui monte du bas, comme sur iPhone. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PortPicker(vm: PortsViewModel, onDismiss: () -> Unit) {
     val c: TidalColors = LocalTidalColors.current
@@ -860,38 +1086,49 @@ private fun PortPicker(vm: PortsViewModel, onDismiss: () -> Unit) {
         vm.select(target)
         onDismiss()
     }
-    Dialog(onDismissRequest = onDismiss) {
-        Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = c.surface)) {
-            Column(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.menu_ports), color = c.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it; vm.setQuery(it) },
-                    placeholder = { Text(stringResource(R.string.search_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                    items(ui.results, key = { it.id }) { p ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable { pick(p) }.padding(vertical = 10.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(p.name, color = if (p.dataAvailable) c.text else c.textMuted, fontSize = 16.sp)
-                                Text(
-                                    if (p.dataAvailable) p.zone
-                                    else p.alternativeId?.let { PortCatalog.byId(it) }?.let { stringResource(R.string.use_alternative, it.name) } ?: stringResource(R.string.no_station_short),
-                                    color = c.textMuted, fontSize = 13.sp,
-                                )
-                            }
-                            if (p.id == ui.selectedId) Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(16.dp), tint = c.accent)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp),
+        containerColor = if (c.isDark) Color(0xFF121D2E).copy(alpha = 0.97f) else Color(0xFFF6F9FC).copy(alpha = 0.98f),
+        scrimColor = Color.Black.copy(alpha = 0.35f),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+            Text(stringResource(R.string.menu_ports), color = c.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
+            Spacer(Modifier.height(12.dp))
+            TextField(
+                value = query,
+                onValueChange = { query = it; vm.setQuery(it) },
+                placeholder = { Text(stringResource(R.string.search_hint), color = c.textMuted) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp), tint = c.textMuted) },
+                singleLine = true,
+                shape = RoundedCornerShape(50),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = c.grid, unfocusedContainerColor = c.grid,
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                    focusedTextColor = c.text, unfocusedTextColor = c.text, cursorColor = c.accent,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            LazyColumn(Modifier.heightIn(max = 520.dp)) {
+                items(ui.results, key = { it.id }) { p ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { pick(p) }.padding(vertical = 11.dp, horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, color = if (p.dataAvailable) c.text else c.textMuted, fontSize = 17.sp)
+                            Text(
+                                if (p.dataAvailable) p.zone
+                                else p.alternativeId?.let { PortCatalog.byId(it) }?.let { stringResource(R.string.use_alternative, it.name) } ?: stringResource(R.string.no_station_short),
+                                color = c.textMuted, fontSize = 13.sp,
+                            )
                         }
+                        if (p.id == ui.selectedId) Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(18.dp), tint = c.accent)
                     }
-                    if (ui.results.isEmpty()) item { Text(stringResource(R.string.no_result), color = c.textMuted, modifier = Modifier.padding(8.dp)) }
                 }
+                if (ui.results.isEmpty()) item { Text(stringResource(R.string.no_result), color = c.textMuted, modifier = Modifier.padding(8.dp)) }
             }
         }
     }

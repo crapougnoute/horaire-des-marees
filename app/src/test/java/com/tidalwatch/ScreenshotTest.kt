@@ -126,13 +126,13 @@ private object FixedTime : TimeSource {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "fr-rFR-w411dp-h891dp-normal-long-notround-port-xxhdpi", application = ScreenshotApp::class)
 class PhoneScreenshotTest {
-    private fun shot(name: String, dark: Boolean, page: PhonePage = PhonePage.HOME, menu: Boolean = false, organize: Boolean = false) {
+    private fun shot(name: String, dark: Boolean, page: PhonePage = PhonePage.HOME, organize: Boolean = false) {
         val s = ScreenshotTest().state()
         val app = RuntimeEnvironment.getApplication()
         val settingsVm = SettingsViewModel(app)
         val portsVm = PortsViewModel(app)
         captureRoboImage("screenshots/$name.png") {
-            PhoneTheme(dark = dark, reduceMotion = true) { PhoneHome(s, settingsVm, portsVm, startPage = page, startWithMenuOpen = menu, startOrganizing = organize) }
+            PhoneTheme(dark = dark, reduceMotion = true) { PhoneHome(s, settingsVm, portsVm, startPage = page, startOrganizing = organize) }
         }
     }
 
@@ -143,7 +143,10 @@ class PhoneScreenshotTest {
     @Config(qualifiers = "fr-rFR-w411dp-h2400dp-normal-long-notround-port-xxhdpi")
     @Test fun phoneFull() = shot("7c_telephone_page_entiere", dark = true)
 
-    @Test fun phoneMenu() = shot("7d_telephone_menu", dark = true, menu = true)
+    @Config(qualifiers = "fr-rFR-w411dp-h1700dp-normal-long-notround-port-xxhdpi")
+    @Test fun phoneSettings() = shot("7d_telephone_reglages", dark = true, page = PhonePage.SETTINGS)
+
+    @Test fun phoneMoonLight() = shot("7h_telephone_lune_clair", dark = false, page = PhonePage.MOON)
 
     @Config(qualifiers = "fr-rFR-w411dp-h1500dp-normal-long-notround-port-xxhdpi")
     @Test fun phonePhoto() = shot("7e_telephone_photo", dark = true, page = PhonePage.PHOTO)

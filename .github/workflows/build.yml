@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, UI-Apple-test]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -42,7 +42,7 @@ jobs:
           printf 'storeFile=release.jks\nstorePassword=horaire-des-marees\nkeyAlias=release\nkeyPassword=horaire-des-marees\n' > keystore.properties
 
       - name: Compilation des APK
-        run: ./gradlew --no-configuration-cache :app:assembleDebug :app:assembleRelease
+        run: ./gradlew --no-configuration-cache :app:assembleDebug :app:assembleRelease :app:assembleUiApple
 
       - uses: actions/upload-artifact@v4
         with:
@@ -50,6 +50,16 @@ jobs:
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
+
+      # Prototype d'interface « Liquid Glass » : APK à installer à côté de l'app officielle.
+      # Jamais publié en release (la publication ci-dessous est réservée à main).
+      - name: APK de test UI-Apple-test
+        run: cp app/build/outputs/apk/uiApple/*.apk application-ui-apple-test.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: application-ui-apple-test
+          path: application-ui-apple-test.apk
 
       - uses: actions/upload-artifact@v4
         if: always()

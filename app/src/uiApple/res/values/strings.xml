@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nom distinct sur l'écran d'accueil : la version de test s'installe à côté de l'officielle. -->
+    <string name="app_name">Marées Glass</string>
+</resources>

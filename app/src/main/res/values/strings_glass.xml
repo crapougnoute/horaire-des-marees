@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Interface téléphone « Liquid Glass » : barre d'onglets et réglages groupés. -->
+<resources>
+    <string name="tab_photo">Photo</string>
+    <string name="tab_settings">Réglages</string>
+    <string name="change_port">Changer de port</string>
+    <string name="current_port">Port</string>
+    <string name="section_display">Affichage</string>
+    <string name="section_about">À propos</string>
+    <string name="tabs_label">Rubriques</string>
+</resources>

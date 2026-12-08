@@ -43,6 +43,7 @@ class AppUpdater(private val context: Context) {
 
     /** Vérifie s'il existe une version plus récente. Silencieux en cas d'absence de réseau. */
     suspend fun check(force: Boolean = false): Int? {
+        if (!BuildConfig.SELF_UPDATE) return null // version de test installée à côté : jamais remplacée
         val now = System.currentTimeMillis()
         if (!force && now - prefs.getLong("lastCheck", 0) < CHECK_INTERVAL_MS) {
             return prefs.getInt("latest", 0).takeIf { it > BuildConfig.VERSION_CODE }

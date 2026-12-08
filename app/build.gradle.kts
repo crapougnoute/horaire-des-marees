@@ -25,6 +25,7 @@ android {
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = build
         versionName = "1.$build"
+        buildConfigField("boolean", "SELF_UPDATE", "true")
     }
 
     signingConfigs {
@@ -44,6 +45,15 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+        // Prototype « UI-Apple-test » : optimisé comme la release, mais installé À CÔTÉ de l'app
+        // officielle (autre identifiant) et sans mise à jour automatique depuis les releases GitHub.
+        create("uiApple") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".uiapple"
+            versionNameSuffix = "-ui-apple"
+            matchingFallbacks += "release"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
         }
     }
 
