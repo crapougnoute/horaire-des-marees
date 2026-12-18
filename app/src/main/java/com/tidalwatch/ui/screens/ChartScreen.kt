@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +27,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButton
@@ -56,7 +57,9 @@ fun ChartScreen(state: TideUiState?) {
 
     val data = state?.load?.data
     val zone = state?.port?.timeZone
-    val days = if (data != null && zone != null) TideCalculator.availableDays(zone, data.events) else emptyList()
+    val days = remember(data, zone) {
+        if (data != null && zone != null) TideCalculator.availableDays(zone, data.events) else emptyList()
+    }
     val today = state?.today
     val day = today?.plusDays(dayOffset.toLong())
     val canPrev = day != null && days.any { it < day }
@@ -76,20 +79,28 @@ fun ChartScreen(state: TideUiState?) {
     ) {
         if (state == null || data == null || day == null || zone == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(errorText(state?.load?.error), style = TidalType.body, color = c.textMuted, modifier = Modifier.padding(24.dp))
+                // Pendant le chargement : « Chargement… », pas « Aucune donnée » (même logique que le tableau de bord).
+                Text(
+                    if (state == null) stringResource(R.string.loading) else errorMessage(state),
+                    style = TidalType.body, color = c.textMuted, textAlign = TextAlign.Center, modifier = Modifier.padding(24.dp),
+                )
             }
             return@OceanBackground
         }
         val start = day.atStartOfDay(zone).toInstant()
         val end = day.plusDays(1).atStartOfDay(zone).toInstant()
-        val coef = if (state.settings.showCoefficients) TideCalculator.dayCoefficient(day, zone, data.events) else null
+        val coef = remember(day, zone, data, state.settings.showCoefficients) {
+            if (state.settings.showCoefficients) TideCalculator.dayCoefficient(day, zone, data.events) else null
+        }
+        val points = remember(day, zone, data) { TideCalculator.curveOn(day, zone, data) }
 
         Column(
             Modifier.fillMaxSize().padding(top = 24.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // Marges latérales : le haut de l'écran rond est étroit (nom de port long = points de suspension).
+            Column(Modifier.padding(horizontal = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     when (dayOffset) {
                         0 -> stringResource(R.string.today)
@@ -100,22 +111,26 @@ fun ChartScreen(state: TideUiState?) {
                     style = TidalType.label, color = c.accent,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(state.port.name, style = TidalType.caption, color = c.textMuted, maxLines = 1)
+                    Text(
+                        state.port.name, style = TidalType.caption, color = c.textMuted, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                    )
                     if (coef != null) Text(stringResource(R.string.coef_value, coef), style = TidalType.caption, color = c.text)
                 }
             }
             TideCurve(
-                points = TideCalculator.curveOn(day, zone, data),
+                points = points,
                 events = data.events,
                 start = start, end = end,
                 now = if (dayOffset == 0) state.now else null,
                 zone = zone,
-                modifier = Modifier.fillMaxWidth().height(120.dp).padding(horizontal = 10.dp),
+                // Prend la place restante entre l'en-tête et les boutons : sur 192 dp, une hauteur fixe écrasait les boutons.
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
                 showLabels = true,
                 showHourTicks = true,
                 animationKey = day,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                 DayButton(R.drawable.ic_chevron_left, R.string.previous_day, canPrev) { dayOffset-- }
                 DayButton(R.drawable.ic_chevron_right, R.string.next_day, canNext) { dayOffset++ }
             }
@@ -129,7 +144,7 @@ private fun DayButton(icon: Int, desc: Int, enabled: Boolean, onClick: () -> Uni
     IconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(40.dp).clip(CircleShape).background(c.surface),
+        modifier = Modifier.size(48.dp).clip(CircleShape).background(c.surface),
     ) {
         Icon(painterResource(icon), contentDescription = stringResource(desc), tint = if (enabled) c.accentBright else c.grid)
     }

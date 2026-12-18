@@ -1,8 +1,11 @@
 package com.tidalwatch.ui.screens
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -144,8 +147,8 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
                         data?.copyright?.let { Text(it, style = TidalType.caption, color = c.textMuted) }
                     }
                 }
-                item { Note(stringResource(R.string.source_note)) }
-                item { Note(stringResource(R.string.coef_note)) }
+                item { Note(stringResource(R.string.source_note_watch)) }
+                item { Note(stringResource(R.string.coef_note_watch)) }
                 item { TidalCard { InfoRow(stringResource(R.string.version), BuildConfig.VERSION_NAME) } }
                 item { WatchUpdateButton() }
             }
@@ -204,7 +207,12 @@ private fun WatchUpdateButton() {
         onClick = {
             when (st) {
                 is UpdateState.Available, UpdateState.Failed -> scope.launch { updater.downloadAndInstall() }
-                UpdateState.NeedsPermission -> context.startActivity(updater.permissionIntent())
+                UpdateState.NeedsPermission -> try {
+                    context.startActivity(updater.permissionIntent())
+                } catch (e: ActivityNotFoundException) {
+                    // Écran « sources inconnues » absent : repli sur les réglages de sécurité, sinon rien (pas de plantage).
+                    try { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } catch (e: ActivityNotFoundException) { }
+                }
                 UpdateState.Idle, UpdateState.UpToDate -> scope.launch { updater.check(force = true) }
                 else -> Unit
             }

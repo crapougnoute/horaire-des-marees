@@ -71,7 +71,7 @@ class SettingsRepository(private val context: Context) {
             alertLow = p[K.ALERT_LOW] ?: d.alertLow,
             alertLowLeadMin = p[K.ALERT_LOW_LEAD] ?: d.alertLowLeadMin,
             alertCoef = p[K.ALERT_COEF] ?: d.alertCoef,
-            coefThreshold = p[K.COEF_THRESHOLD] ?: d.coefThreshold,
+            coefThreshold = (p[K.COEF_THRESHOLD] ?: d.coefThreshold).coerceIn(40, 120),
             homeOrder = p[K.HOME_ORDER]?.split(',')?.filter { it.isNotBlank() } ?: d.homeOrder,
             homeHidden = p[K.HOME_HIDDEN]?.split(',')?.filter { it.isNotBlank() }?.toSet() ?: d.homeHidden,
             coefAlertHour = p[K.COEF_HOUR] ?: d.coefAlertHour,

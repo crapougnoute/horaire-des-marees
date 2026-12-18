@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import com.tidalwatch.data.astro.OnlineAstro
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
@@ -13,6 +14,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.tidalwatch.R
 import com.tidalwatch.core.astro.LightBand
 import com.tidalwatch.core.astro.PhotoDay
@@ -33,17 +36,20 @@ private class Lru<V>(private val max: Int) {
     private val map = object : LinkedHashMap<String, V>(max, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) = size > max
     }
+    fun peek(key: String): V? = synchronized(map) { map[key] }
     fun getOrPut(key: String, compute: () -> V): V = synchronized(map) { map[key] } ?: compute().also { v -> synchronized(map) { map[key] = v } }
 }
 
 private val photoCache = Lru<PhotoInfo>(12)
 private val bandCache = Lru<List<LightBand>>(12)
 
+private fun photoKey(port: Port, date: LocalDate) = "${port.id}|$date|${OnlineAstro.version.value}"
+
 /**
  * Journée photo (calcul local de quelques millisecondes, mis en cache). Lever / coucher du soleil et de la lune
  * remplacés par les valeurs officielles téléchargées quand elles existent (voir OnlineAstro).
  */
-fun photoInfo(port: Port, date: LocalDate): PhotoInfo = photoCache.getOrPut("${port.id}|$date|${OnlineAstro.version.value}") {
+fun photoInfo(port: Port, date: LocalDate): PhotoInfo = photoCache.getOrPut(photoKey(port, date)) {
     val day = withOnline(port, SkyCalculator.photoDay(date, port.timeZone, port.latitude, port.longitude))
     val next = withOnline(port, SkyCalculator.photoDay(date.plusDays(1), port.timeZone, port.latitude, port.longitude))
     val dusk = day[PhotoEvent.ASTRO_DUSK]
@@ -70,11 +76,15 @@ private fun withOnline(port: Port, day: PhotoDay): PhotoDay {
 @Composable
 fun rememberPhotoInfo(port: Port, date: LocalDate): PhotoInfo {
     val v by OnlineAstro.version.collectAsState()
+    // Calcul synchrone (quelques ms, cache LRU) : jamais de valeur factice affichée ni de saut de mise en page.
+    // La version des données en ligne est une clé : les horaires officiels remplacent le calcul local dès leur arrivée.
     return remember(port.id, date, v) { photoInfo(port, date) }
 }
 
 /** Lumière de la journée par tranches de 5 min (288 valeurs), pour la frise colorée. */
-fun lightBands(port: Port, date: LocalDate): List<LightBand> = bandCache.getOrPut("${port.id}|$date") {
+private fun bandKey(port: Port, date: LocalDate) = "${port.id}|$date"
+
+fun lightBands(port: Port, date: LocalDate): List<LightBand> = bandCache.getOrPut(bandKey(port, date)) {
     val start = date.atStartOfDay(port.timeZone).toInstant()
     val minutes = Duration.between(start, date.plusDays(1).atStartOfDay(port.timeZone).toInstant()).toMinutes().toInt()
     (0 until minutes step 5).map {
@@ -163,8 +173,15 @@ fun moonRows(info: PhotoInfo, port: Port, fmt: TideFormat): List<PhotoRow> {
 fun LightTimeline(port: Port, date: LocalDate, now: Instant?, modifier: Modifier = Modifier, markerColor: Color = Color.White) {
     val start = date.atStartOfDay(port.timeZone).toInstant()
     val minutes = Duration.between(start, date.plusDays(1).atStartOfDay(port.timeZone).toInstant()).toMinutes().toInt()
-    val bands = remember(port.id, date) { lightBands(port, date) }
+    // 288 calculs : hors du thread principal. Le temps du calcul (cache froid), liste vide = rien n'est dessiné
+    // (ni la frise de la veille, ni une fausse nuit).
+    val bands by produceState(emptyList<LightBand>(), port.id, date) {
+        value = bandCache.peek(bandKey(port, date)) ?: emptyList()
+        if (value.isNotEmpty()) return@produceState
+        value = withContext(Dispatchers.Default) { lightBands(port, date) }
+    }
     Canvas(modifier.clip(RoundedCornerShape(8.dp))) {
+        if (bands.isEmpty()) return@Canvas
         drawRect(bandColor(LightBand.NIGHT))
         val w = size.width / bands.size
         bands.forEachIndexed { i, b ->

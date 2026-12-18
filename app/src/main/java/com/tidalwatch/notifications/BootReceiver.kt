@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import com.tidalwatch.TidalWatchApp
 import com.tidalwatch.appContainer
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Les alarmes sont effacées au redémarrage (ou si la permission d'alarme exacte change) : on les reprogramme. */
@@ -19,6 +21,10 @@ class BootReceiver : BroadcastReceiver() {
         app.appScope.launch {
             try {
                 TideAlertScheduler.reschedule(context, context.appContainer)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("BootReceiver", "Reprogrammation des alertes impossible", e)
             } finally {
                 pending.finish()
             }

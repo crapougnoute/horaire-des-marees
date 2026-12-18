@@ -33,6 +33,7 @@
     <!-- Erreurs -->
     <string name="error_unexpected">Calcul impossible pour ce port.</string>
     <string name="error_no_data">Aucune donnée disponible.</string>
+    <string name="no_upcoming_tides">Aucune marée à venir dans les données disponibles.</string>
     <string name="no_station">Aucune station de marée adaptée pour ce lieu.</string>
     <string name="no_station_short">Pas de station adaptée</string>
 
@@ -69,6 +70,7 @@
     <string name="daylight">Durée du jour</string>
     <string name="hours_minutes">%1$d h %2$02d</string>
     <string name="astro_note">Lune et soleil calculés sur la montre (précision ≈ 1 h pour les phases, ≈ 2 min pour le soleil).</string>
+    <string name="astro_note_watch">Lune et soleil calculés sur la montre (phases ≈ 1 h, soleil ≈ 2 min).</string>
 
     <!-- Ports -->
     <string name="search">Rechercher un port</string>
@@ -86,6 +88,7 @@
     <string name="remove_favorite">Retirer des favoris</string>
     <string name="use_alternative">Utiliser %1$s →</string>
     <string name="ports_note">Plus de 2 000 marégraphes dans le monde : cherchez une ville ou un pays, ou utilisez « Port le plus proche ». Seuls les lieux disposant d\'une station de marée sont proposés.</string>
+    <string name="ports_note_watch">Plus de 2 000 marégraphes : cherchez une ville ou un pays, ou « Port le plus proche ».</string>
 
     <!-- Paramètres -->
     <string name="main_port">Port principal</string>
@@ -121,7 +124,9 @@
     <string name="computed">Calculé</string>
     <string name="version">Version</string>
     <string name="source_note">Marées calculées sur la montre, sans Internet ni clé API, à partir des constantes harmoniques TICON-3 (CC BY 4.0) et du niveau moyen SHOM (Licence Ouverte). Hauteurs au-dessus du zéro hydrographique. Écart mesuré à Brest : quelques minutes et centimètres. Ce ne sont pas les annuaires officiels du SHOM : ne pas utiliser seules pour la navigation.</string>
+    <string name="source_note_watch">Marées calculées sur la montre, sans Internet, d\'après TICON-3 (CC BY 4.0) et le niveau moyen SHOM (Licence Ouverte). Hauteurs au zéro hydrographique. Écart à Brest : quelques minutes. Ne pas utiliser seules pour la navigation.</string>
     <string name="coef_note">Coefficients calculés d\'après le marnage prédit à Brest (écart de ±1 point avec les coefficients officiels lors de nos vérifications).</string>
+    <string name="coef_note_watch">Coefficients d\'après le marnage prédit à Brest (±1 point des coefficients officiels).</string>
 
     <!-- Coefficients -->
     <string name="coef_long">Coefficient %1$d · %2$s</string>

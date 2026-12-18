@@ -113,7 +113,7 @@ dependencies {
     // Installe les profils de démarrage de Compose même hors Play Store (APK installé par adb).
     implementation(libs.androidx.profileinstaller)
 
-    implementation(libs.compose.ui.tooling.preview)
+    debugImplementation(libs.compose.ui.tooling.preview)
     implementation(libs.wear.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
 

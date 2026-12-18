@@ -44,4 +44,26 @@ class AstroTest {
         assertTrue("lever $rise", Duration.between(LocalTime.of(5, 47), rise).abs() <= Duration.ofMinutes(3))
         assertTrue("coucher $set", Duration.between(LocalTime.of(21, 58), set).abs() <= Duration.ofMinutes(3))
     }
+
+    @Test fun tokyoSunriseIsOnTheRequestedLocalDay() {
+        // Tokyo, 15 juin 2026 : lever ≈ 04:25 JST (≈ 19:24 UTC la veille ; régression : dérive d'un jour).
+        val zone = ZoneId.of("Asia/Tokyo")
+        val t = SunCalculator.times(LocalDate.of(2026, 6, 15), 35.6762, 139.6503)
+        val rise = t.sunrise!!
+        assertNear(utc("2026-06-15T12:00:00Z"), rise, Duration.ofHours(36))
+        val local = rise.atZone(zone)
+        assertEquals(LocalDate.of(2026, 6, 15), local.toLocalDate())
+        assertTrue("lever $local", Duration.between(LocalTime.of(4, 25), local.toLocalTime()).abs() <= Duration.ofMinutes(15))
+    }
+
+    @Test fun newYorkSunsetIsOnTheRequestedLocalDay() {
+        // New York, 15 juin 2026 : coucher ≈ 20:30 EDT (≈ 00:28 UTC le 16 ; régression : dérive d'un jour).
+        val zone = ZoneId.of("America/New_York")
+        val t = SunCalculator.times(LocalDate.of(2026, 6, 15), 40.7128, -74.0060)
+        val set = t.sunset!!
+        assertNear(utc("2026-06-15T12:00:00Z"), set, Duration.ofHours(36))
+        val local = set.atZone(zone)
+        assertEquals(LocalDate.of(2026, 6, 15), local.toLocalDate())
+        assertTrue("coucher $local", Duration.between(LocalTime.of(20, 30), local.toLocalTime()).abs() <= Duration.ofMinutes(15))
+    }
 }

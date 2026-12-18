@@ -14,6 +14,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
 import android.os.Bundle
+import android.util.Log
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -39,6 +40,7 @@ import com.tidalwatch.ui.components.lightBands
 import com.tidalwatch.ui.components.photoInfo
 import com.tidalwatch.ui.phone.PhonePage
 import com.tidalwatch.ui.screens.phaseName
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -82,16 +84,17 @@ abstract class BaseTideWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
 
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = refresh(context)
+    // Seul le widget redimensionné est redessiné.
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = refresh(context, id)
 
     override fun onDisabled(context: Context) {
         if (!TideWidgets.anyWidget(context)) TideWidgets.cancelRefresh(context)
     }
 
-    private fun refresh(context: Context) {
+    private fun refresh(context: Context, onlyId: Int? = null) {
         val pending = goAsync()
         (context.applicationContext as TidalWatchApp).appScope.launch {
-            try { TideWidgets.render(context) } finally { pending.finish() }
+            try { TideWidgets.render(context, onlyId) } finally { pending.finish() }
         }
     }
 }
@@ -100,6 +103,9 @@ object TideWidgets {
     const val ACTION_REFRESH = "com.tidalwatch.widget.REFRESH"
     const val EXTRA_PAGE = "com.tidalwatch.PAGE"
     internal val fmt = TideFormat()
+
+    /** Côté maximal (px) des bitmaps envoyés dans les RemoteViews. */
+    internal const val MAX_BITMAP_PX = 600f
 
     /** Tous les widgets proposés (instances servant uniquement au rendu). */
     val all: List<BaseTideWidget> by lazy {
@@ -123,28 +129,46 @@ object TideWidgets {
 
     fun anyWidget(context: Context) = all.any { ids(context, it.javaClass).isNotEmpty() }
 
-    suspend fun render(context: Context) {
-        val placed = all.map { it to ids(context, it.javaClass) }.filter { it.second.isNotEmpty() }
-        if (placed.isEmpty()) return
-        val mgr = AppWidgetManager.getInstance(context)
-        val container = context.appContainer
-        val d = container.dataForSelectedPort()?.let { (port, data) ->
-            WidgetData(port, data, Instant.now(), container.settings.current().showCoefficients)
-        }
-        placed.forEach { (w, ids) ->
-            ids.forEach { id ->
-                // Un widget en erreur ne doit jamais empêcher les autres de s'afficher.
-                runCatching { mgr.updateAppWidget(id, views(context, w, d, mgr.getAppWidgetOptions(id))) }
+    suspend fun render(context: Context, onlyId: Int? = null) {
+        try {
+            val placed = all.map { it to ids(context, it.javaClass) }.filter { it.second.isNotEmpty() }
+            if (placed.isEmpty()) return
+            val mgr = AppWidgetManager.getInstance(context) ?: return
+            val container = context.appContainer
+            val d = container.dataForSelectedPort()?.let { (port, data) ->
+                WidgetData(port, data, Instant.now(), container.settings.current().showCoefficients)
             }
+            placed.forEach { (w, ids) ->
+                ids.forEach { id ->
+                    if (onlyId != null && id != onlyId) return@forEach
+                    // Un widget en erreur ne doit jamais empêcher les autres de s'afficher.
+                    try {
+                        mgr.updateAppWidget(id, views(context, w, d, mgr.getAppWidgetOptions(id)))
+                    } catch (e: Exception) {
+                        Log.w("TideWidgets", "Widget $id non mis à jour", e)
+                    }
+                }
+            }
+            // Un rendu ciblé (changement de taille d'un seul widget) ne touche pas à l'alarme de rafraîchissement.
+            if (onlyId == null) scheduleRefresh(context)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Jamais d'exception hors du receiver (processus tué sinon).
+            Log.w("TideWidgets", "Rendu des widgets impossible", e)
         }
-        scheduleRefresh(context)
     }
 
     /** Vues d'un widget ; en l'absence de données, invitation à ouvrir l'application. */
     fun views(context: Context, w: BaseTideWidget, d: WidgetData?, options: Bundle?): RemoteViews {
         val v = RemoteViews(context.packageName, w.layout)
         v.setOnClickPendingIntent(R.id.widget_root, openApp(context, w.page))
-        val ok = d != null && runCatching { w.fill(v, context, d, options) }.getOrDefault(false)
+        val ok = d != null && try {
+            w.fill(v, context, d, options)
+        } catch (e: Exception) {
+            Log.w("TideWidgets", "Remplissage de ${w.javaClass.simpleName} impossible", e)
+            false
+        }
         if (!ok) v.noData(context)
         return v
     }
@@ -330,7 +354,9 @@ class TideCurveWidget : BaseTideWidget() {
         val (wDp, hDp) = TideWidgets.sizeDp(options, 300, 150)
         val w = ((wDp - 28) * density).toInt().coerceIn(100, 1400)
         val h = ((hDp - 80) * density).toInt().coerceIn((40 * density).toInt(), (400 * density).toInt())
-        v.setImageViewBitmap(R.id.curve, TideWidgets.curveBitmap(d.data, d.now, d.zone, w, h, density))
+        // Plafond ~600 px de côté (proportions et épaisseur des traits conservées) : évite TransactionTooLargeException.
+        val k = minOf(1f, TideWidgets.MAX_BITMAP_PX / maxOf(w, h).toFloat())
+        v.setImageViewBitmap(R.id.curve, TideWidgets.curveBitmap(d.data, d.now, d.zone, (w * k).toInt().coerceAtLeast(1), (h * k).toInt().coerceAtLeast(1), density * k))
         return true
     }
 }
@@ -346,9 +372,10 @@ class TideClockWidget : BaseTideWidget() {
         val density = ctx.resources.displayMetrics.density
         val (wDp, hDp) = TideWidgets.sizeDp(options, 160, 160)
         val side = ((minOf(wDp, hDp) - 12) * density).toInt().coerceIn((80 * density).toInt(), (420 * density).toInt())
+        val k = minOf(1f, TideWidgets.MAX_BITMAP_PX / side.toFloat()) // plafond ~600 px (TransactionTooLargeException)
         v.setImageViewBitmap(
             R.id.clock,
-            WidgetArt.tideClock(s.previous.type, s.cycleProgress.toFloat(), side, density, ctx.getString(R.string.pm_short), ctx.getString(R.string.bm_short)),
+            WidgetArt.tideClock(s.previous.type, s.cycleProgress.toFloat(), (side * k).toInt().coerceAtLeast(1), density * k, ctx.getString(R.string.pm_short), ctx.getString(R.string.bm_short)),
         )
         v.setTextViewText(R.id.trend, ctx.getString(if (rising) R.string.rising_short else R.string.falling_short))
         v.setTextViewText(R.id.height, fmt.height(s.heightM, 1))

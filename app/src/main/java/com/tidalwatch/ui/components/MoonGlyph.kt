@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
 import com.tidalwatch.ui.theme.LocalAmbient
 import com.tidalwatch.ui.theme.LocalTidalColors
 import kotlin.math.cos
@@ -30,7 +31,7 @@ fun MoonGlyph(elongationDeg: Double, modifier: Modifier = Modifier, glow: Boolea
         val dark = if (ambient) Color.Black else Color(0xFF16324A)
         val lit = if (ambient) Color(0xFFCCCCCC) else Color(0xFFE9F1F4)
         drawCircle(dark, r, center)
-        if (ambient) drawCircle(Color(0xFF777777), r, center, style = Stroke(1f))
+        if (ambient) drawCircle(Color(0xFF777777), r, center, style = Stroke(1.dp.toPx()))
 
         val e = Math.toRadians(((elongationDeg % 360) + 360) % 360)
         val waxing = e < Math.PI

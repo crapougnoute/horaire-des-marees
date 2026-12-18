@@ -7,6 +7,7 @@ import com.tidalwatch.appContainer
 import com.tidalwatch.data.prefs.SettingsRepository
 import com.tidalwatch.data.prefs.UserSettings
 import com.tidalwatch.notifications.TideAlertScheduler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -20,8 +21,14 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun edit(rescheduleAlerts: Boolean = false, block: suspend SettingsRepository.() -> Unit) {
         viewModelScope.launch {
-            container.settings.block()
-            if (rescheduleAlerts) TideAlertScheduler.reschedule(getApplication(), container)
+            try {
+                container.settings.block()
+                if (rescheduleAlerts) TideAlertScheduler.reschedule(getApplication(), container)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Échec d'écriture DataStore (disque plein, fichier corrompu) : on ignore, l'interface garde l'ancienne valeur.
+            }
         }
     }
 

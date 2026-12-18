@@ -36,9 +36,10 @@ fun OceanBackground(
     // l'écran ne se redessine plus tant que rien ne change (économie de batterie).
     val swell = remember { Animatable(0f) }
     LaunchedEffect(reduce) { if (!reduce) swell.animateTo(1f, tween(6_000, easing = LinearOutSlowInEasing)) }
-    val phase = swell.value * 0.35f
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
+            // Valeur lue pendant le dessin (pas en composition) : seul ce Canvas se redessine pendant la houle, pas tout l'écran.
+            val phase = swell.value * 0.35f
             drawRect(
                 Brush.radialGradient(
                     listOf(c.backgroundTop, c.backgroundBottom),

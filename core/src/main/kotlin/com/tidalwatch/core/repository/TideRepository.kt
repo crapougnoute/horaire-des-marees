@@ -5,6 +5,7 @@ import com.tidalwatch.core.model.Port
 import com.tidalwatch.core.model.TideDataSet
 import com.tidalwatch.core.provider.TideDataProvider
 import com.tidalwatch.core.provider.TideProviderException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
@@ -52,20 +53,39 @@ class TideRepository(
         minAhead: Duration = Duration.ofDays(7),
     ): TideResult = mutex.withLock {
         val now = clock.instant()
-        val cached = cache.load(port.id, provider.source)
+        // Cache en erreur (SQLite…) = cache absent, jamais fatal.
+        val cached = try {
+            cache.load(port.id, provider.source)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
         val cacheUsable = cached != null && cached.covers(now)
+        // Durée négative (horloge reculée depuis la sauvegarde) = périmé.
         val cacheFresh = cacheUsable &&
-            Duration.between(cached!!.fetchedAt, now) < maxAge &&
+            Duration.between(cached!!.fetchedAt, now).let { !it.isNegative && it < maxAge } &&
             (cached.coverageEnd?.isAfter(now.plus(minAhead)) == true)
 
         if (cacheFresh && !forceRefresh) return@withLock TideResult.Cached(cached!!, null)
 
         try {
             val data = provider.fetch(port, fetchStart(now, port), FETCH_SPAN)
-            cache.save(data)
+            try {
+                cache.save(data)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Échec d'écriture du cache : les données fraîches restent valables.
+            }
             TideResult.Fresh(data)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: TideProviderException) {
             if (cacheUsable) TideResult.Cached(cached!!, e) else TideResult.Failure(e, cached)
+        } catch (e: Exception) {
+            val err = TideProviderException.Unexpected(e)
+            if (cacheUsable) TideResult.Cached(cached!!, err) else TideResult.Failure(err, cached)
         }
     }
 

@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import com.tidalwatch.R
 import com.tidalwatch.core.alerts.AlertConfig
 import com.tidalwatch.core.alerts.AlertKind
@@ -13,6 +14,8 @@ import com.tidalwatch.core.format.TideFormat
 import com.tidalwatch.core.model.TideEvent
 import com.tidalwatch.core.model.TideType
 import com.tidalwatch.di.AppContainer
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
@@ -27,11 +30,15 @@ object TideAlertScheduler {
     private const val PREFS = "alerts"
     private const val KEY_IDS = "scheduled_ids"
 
-    suspend fun reschedule(context: Context, container: AppContainer) {
+    /** Sérialise les reprogrammations : deux appels simultanés ne se mélangent plus (ids perdus dans KEY_IDS). */
+    private val mutex = Mutex()
+
+    suspend fun reschedule(context: Context, container: AppContainer): Unit = mutex.withLock {
+        // cancelAll ne prend pas le verrou : pas d'interblocage.
         cancelAll(context)
         val s = container.settings.current()
-        if (!s.alertHigh && !s.alertLow && !s.alertCoef && !s.alertDaily) return
-        val (port, data) = container.dataForSelectedPort() ?: return
+        if (!s.alertHigh && !s.alertLow && !s.alertCoef && !s.alertDaily) return@withLock
+        val (port, data) = container.dataForSelectedPort() ?: return@withLock
         val config = AlertConfig(
             high = s.alertHigh, highLead = Duration.ofMinutes(s.alertHighLeadMin.toLong()),
             low = s.alertLow, lowLead = Duration.ofMinutes(s.alertLowLeadMin.toLong()),
@@ -73,9 +80,16 @@ object TideAlertScheduler {
         }
         val pi = PendingIntent.getBroadcast(context, a.id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val at = a.fireAt.toEpochMilli()
-        if (am.canScheduleExactAlarms()) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        } else {
+        // canScheduleExactAlarms() n'existe qu'à partir d'Android 12 (API 31) ; avant, l'alarme exacte est libre.
+        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+        try {
+            if (exact) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        } catch (e: SecurityException) {
+            // Permission d'alarme exacte retirée entre-temps : repli inexact.
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
         }
     }

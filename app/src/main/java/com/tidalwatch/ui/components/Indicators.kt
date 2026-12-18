@@ -44,8 +44,9 @@ fun TrendArrow(rising: Boolean, modifier: Modifier = Modifier, size: Dp = 14.dp)
             anim.animateTo(0f, tween(700, easing = FastOutSlowInEasing))
         }
     }
-    val shift = anim.value
     Canvas(modifier.size(size)) {
+        // Valeur lue pendant le dessin : l'animation ne recompose pas l'écran, elle redessine seulement la flèche.
+        val shift = anim.value
         val dir = if (rising) -1f else 1f
         val dy = dir * shift * this.size.height * 0.15f
         val w = this.size.width

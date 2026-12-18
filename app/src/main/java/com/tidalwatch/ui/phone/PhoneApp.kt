@@ -1041,7 +1041,14 @@ private fun UpdateBanner(showIdle: Boolean) {
     }
     val action: Pair<String, () -> Unit>? = when (st) {
         is UpdateState.Available, UpdateState.Failed -> stringResource(R.string.update_install) to { scope.launch { updater.downloadAndInstall() }; Unit }
-        UpdateState.NeedsPermission -> stringResource(R.string.update_allow) to { context.startActivity(updater.permissionIntent()) }
+        UpdateState.NeedsPermission -> stringResource(R.string.update_allow) to {
+            // Écran « sources inconnues » absent : repli sur les réglages de sécurité, sinon rien (pas de plantage).
+            try {
+                context.startActivity(updater.permissionIntent())
+            } catch (e: android.content.ActivityNotFoundException) {
+                try { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)) } catch (e: android.content.ActivityNotFoundException) { }
+            }
+        }
         UpdateState.Idle, UpdateState.UpToDate -> if (showIdle) stringResource(R.string.update_check) to { scope.launch { updater.check(force = true) }; Unit } else null
         else -> null
     }

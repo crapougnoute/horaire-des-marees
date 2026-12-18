@@ -6,6 +6,7 @@ import com.tidalwatch.BuildConfig
 import com.tidalwatch.core.astro.MetNoAstro
 import com.tidalwatch.core.astro.OnlineSky
 import com.tidalwatch.core.model.Port
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,10 +52,26 @@ object OnlineAstro {
         val p = prefs ?: return false
         val stamp = "last|" + key(port, today)
         if (!force && System.currentTimeMillis() - p.getLong(stamp, 0) < RESYNC_MS) return false
+        purgeOld(p, today)
         val before = _version.value
-        for (i in 0..DAYS_AHEAD) if (!fetch(port, today.plusDays(i))) return _version.value != before // hors ligne : on réessaiera
+        for (i in 0..DAYS_AHEAD) {
+            val date = today.plusDays(i)
+            // Aujourd'hui et demain sont toujours retéléchargés (valeurs affinées) ; les autres jours déjà en cache sont conservés.
+            if (i >= 2 && get(port, date) != null) continue
+            if (!fetch(port, date)) return _version.value != before // hors ligne : on réessaiera
+        }
         p.edit().putLong(stamp, System.currentTimeMillis()).apply()
         return _version.value != before
+    }
+
+    /** Supprime les clés dont la date (après le dernier « | ») précède hier (marge d'un jour pour les fuseaux). */
+    private fun purgeOld(p: SharedPreferences, today: LocalDate) {
+        val limit = today.minusDays(1)
+        val old = p.all.keys.filter { k ->
+            val d = runCatching { LocalDate.parse(k.substringAfterLast('|')) }.getOrNull()
+            d != null && d.isBefore(limit)
+        }
+        if (old.isNotEmpty()) p.edit().apply { old.forEach { remove(it) } }.apply()
     }
 
     /** Télécharge un jour précis s'il n'est pas déjà en cache (date choisie dans le calendrier). */
@@ -65,14 +82,18 @@ object OnlineAstro {
     private suspend fun fetch(port: Port, date: LocalDate): Boolean = mutex.withLock {
         val p = prefs ?: return false
         val sky = withContext(Dispatchers.IO) {
-            runCatching {
+            try {
                 val sun = download(MetNoAstro.url("sun", port.latitude, port.longitude, date, port.timeZone))
                 val moon = download(MetNoAstro.url("moon", port.latitude, port.longitude, date, port.timeZone))
                 OnlineSky(
                     MetNoAstro.time(sun, "sunrise"), MetNoAstro.time(sun, "sunset"),
                     MetNoAstro.time(moon, "moonrise"), MetNoAstro.time(moon, "moonset"),
                 )
-            }.getOrNull()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
         } ?: return false
         val raw = listOf(sky.sunrise, sky.sunset, sky.moonrise, sky.moonset).joinToString(";") { it?.toEpochMilli()?.toString() ?: "-" }
         if (p.getString(key(port, date), null) != raw) {
