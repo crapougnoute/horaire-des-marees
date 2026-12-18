@@ -2,6 +2,7 @@ package com.tidalwatch.ui.screens
 
 import android.Manifest
 import android.app.RemoteInput
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,7 +67,8 @@ fun PortsScreen(vm: PortsViewModel, onSelected: () -> Unit) {
     }
     val searchLabel = stringResource(R.string.search_hint)
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) vm.locateNearest()
+        // Refus : on affiche « position indisponible » plutôt que de ne rien montrer.
+        if (granted) vm.locateNearest() else vm.markLocateUnavailable()
     }
     LaunchedEffect(Unit) { vm.resetLocate() }
 
@@ -90,7 +92,8 @@ fun PortsScreen(vm: PortsViewModel, onSelected: () -> Unit) {
                             RemoteInputIntentHelper.putRemoteInputsExtra(
                                 intent, listOf(RemoteInput.Builder(SEARCH_KEY).setLabel(searchLabel).build()),
                             )
-                            searchLauncher.launch(intent)
+                            // Pas de clavier / dictée installé : on ignore le toucher au lieu de planter.
+                            try { searchLauncher.launch(intent) } catch (e: ActivityNotFoundException) { }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.filledTonalButtonColors(),
@@ -147,7 +150,7 @@ fun PortsScreen(vm: PortsViewModel, onSelected: () -> Unit) {
                         }
                     }
                 }
-                item { Note(stringResource(R.string.ports_note)) }
+                item { Note(stringResource(R.string.ports_note_watch)) }
             }
         }
     }
@@ -169,7 +172,7 @@ private fun PortRow(
                 Text(port.name, style = TidalType.body, color = if (selected) c.accentBright else c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = TidalType.caption, color = c.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = onStar, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onStar, modifier = Modifier.size(48.dp)) {
                 Icon(
                     painterResource(if (favorite) R.drawable.ic_star else R.drawable.ic_star_outline),
                     contentDescription = stringResource(if (favorite) R.string.remove_favorite else R.string.add_favorite),

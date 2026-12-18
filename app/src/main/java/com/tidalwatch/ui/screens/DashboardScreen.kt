@@ -86,10 +86,12 @@ fun DashboardScreen(state: TideUiState?, onNavigate: (String) -> Unit, onRetry: 
                     state.snapshot?.let { TideClock(it.previous.type, it.cycleProgress.toFloat(), pmLabel = stringResource(R.string.pm_short), bmLabel = stringResource(R.string.bm_short)) }
                     // Transition douce lors d'un changement de port.
                     AnimatedContent(
-                        targetState = state.port.id,
+                        targetState = state,
+                        // Anime seulement au changement de port ; les tics d'horloge mettent juste le contenu à jour.
+                        contentKey = { it.port.id },
                         transitionSpec = { (fadeIn() + slideInVertically { it / 8 }) togetherWith fadeOut() },
                         label = "port",
-                    ) { _ -> Hero(state, onNavigate, onRetry) }
+                    ) { s -> Hero(s, onNavigate, onRetry) }
                 }
             }
             if (state != null) Below(state, onNavigate)
@@ -163,15 +165,17 @@ private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -
                     Spacer(Modifier.width(4.dp))
                     Text(
                         stringResource(if (rising) R.string.tide_rising else R.string.tide_falling).uppercase(),
-                        style = TidalType.label, color = c.accent,
+                        // Écran étroit : interlettrage resserré et une seule ligne (jamais de retour à la ligne ni de débord).
+                        style = if (small) TidalType.label.copy(fontSize = 10.sp, letterSpacing = 0.2.sp) else TidalType.label, color = c.accent,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Text(fmt.height(snap.heightM), style = if (small) TidalType.hero.copy(fontSize = 34.sp) else TidalType.hero, color = c.text)
                 Text(
                     stringResource(if (next.type == TideType.HIGH) R.string.next_high else R.string.next_low) + " " + fmt.time(next.time, zone),
-                    style = TidalType.value, color = c.text,
+                    style = TidalType.value, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                Text(stringResource(R.string.in_duration, fmt.countdown(snap.timeToNext())), style = TidalType.caption, color = c.accentBright)
+                Text(stringResource(R.string.in_duration, fmt.countdown(snap.timeToNext())), style = TidalType.caption, color = c.accentBright, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             // En bas : coefficient, lune, extremum opposé.
             Row(
@@ -189,7 +193,7 @@ private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -
                     Spacer(Modifier.width(7.dp))
                     Text(
                         stringResource(if (other.type == TideType.HIGH) R.string.pm_short else R.string.bm_short) + " " + fmt.time(other.time, zone),
-                        style = TidalType.caption, color = c.text,
+                        style = TidalType.caption, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -198,7 +202,7 @@ private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -
 }
 
 @Composable
-private fun errorMessage(state: TideUiState): String = when {
+internal fun errorMessage(state: TideUiState): String = when {
     !state.port.dataAvailable -> stringResource(R.string.no_station)
     state.load.status == SyncStatus.LOADING || state.load.refreshing -> stringResource(R.string.loading)
     else -> errorText(state.load.error)

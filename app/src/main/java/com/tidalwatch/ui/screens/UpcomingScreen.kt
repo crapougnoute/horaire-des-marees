@@ -42,8 +42,16 @@ fun UpcomingScreen(state: TideUiState?) {
     val data = state?.load?.data
     val zone = state?.port?.timeZone ?: ZoneId.systemDefault()
     val now = state?.now
-    val upcoming = if (data != null && now != null) data.events.filter { it.time.isAfter(now) } else emptyList()
-    val byDay = upcoming.groupBy { it.time.atZone(zone).toLocalDate() }
+    // Recalculé seulement quand les données, le port ou l'instant (une fois par minute) changent ; doublons éventuels écartés.
+    val byDay = remember(data, now, zone) {
+        if (data != null && now != null) {
+            data.events.filter { it.time.isAfter(now) }
+                .distinctBy { "${it.type}-${it.time.epochSecond}" }
+                .groupBy { it.time.atZone(zone).toLocalDate() }
+        } else emptyMap()
+    }
+    val today = state?.today
+    val showCoef = state?.settings?.showCoefficients ?: false
 
     OceanBackground(waterLevel = 0.1f) {
         ScreenScaffold(scrollState = listState) {
@@ -55,20 +63,29 @@ fun UpcomingScreen(state: TideUiState?) {
                 item {
                     ListHeader { Text(stringResource(R.string.menu_upcoming), color = c.text) }
                 }
-                if (upcoming.isEmpty()) {
-                    item { Note(errorText(state?.load?.error)) }
+                if (byDay.isEmpty()) {
+                    // Chargement, erreur, ou données chargées mais plus aucune marée à venir : message adapté.
+                    item {
+                        Note(
+                            when {
+                                state == null -> stringResource(R.string.loading)
+                                data != null -> stringResource(R.string.no_upcoming_tides)
+                                else -> errorMessage(state)
+                            },
+                        )
+                    }
                 }
                 byDay.forEach { (day, events) ->
                     item(key = "h$day") {
                         val label = when (day) {
-                            state!!.today -> stringResource(R.string.today)
-                            state.today.plusDays(1) -> stringResource(R.string.tomorrow)
+                            today -> stringResource(R.string.today)
+                            today?.plusDays(1) -> stringResource(R.string.tomorrow)
                             else -> fmt.dayLong(events.first().time, zone)
                         }
                         Text(label.uppercase(), style = TidalType.label, color = c.accent)
                     }
-                    items(events, key = { it.time.epochSecond }) { e ->
-                        EventCard(e, zone, fmt, showCoef = state!!.settings.showCoefficients)
+                    items(events, key = { "${it.type}-${it.time.epochSecond}" }) { e ->
+                        EventCard(e, zone, fmt, showCoef = showCoef)
                     }
                 }
                 if (data != null) item {
@@ -96,8 +113,9 @@ private fun EventCard(e: TideEvent, zone: ZoneId, fmt: TideFormat, showCoef: Boo
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(fmt.height(e.heightM), style = TidalType.value, color = c.text)
-                if (showCoef && e.coefficient != null) {
-                    Text(stringResource(R.string.coef_value, e.coefficient!!), style = TidalType.caption, color = if (e.coefficient!! >= 95) c.alert else c.textMuted)
+                val coef = e.coefficient
+                if (showCoef && coef != null) {
+                    Text(stringResource(R.string.coef_value, coef), style = TidalType.caption, color = if (coef >= 95) c.alert else c.textMuted)
                 }
             }
         }

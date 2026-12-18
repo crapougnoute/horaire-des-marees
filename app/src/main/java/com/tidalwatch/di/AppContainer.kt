@@ -46,6 +46,13 @@ class AppContainer(private val context: Context) {
         return port to data
     }
 
+    /** Cache seul pour les complications : jamais de recalcul ni de réseau (null si le cache est vide ou périmé). */
+    suspend fun cachedDataForSelectedPort(): Pair<Port, TideDataSet>? {
+        val port = PortCatalog.byId(settings.current().portId) ?: return null
+        val data = repository.cachedOnly(port.id, provider.source) ?: return null
+        return port to data
+    }
+
     suspend fun onNewData() {
         ComplicationUpdater.requestAll(context)
         TideAlertScheduler.reschedule(context, this)

@@ -1,6 +1,9 @@
 package com.tidalwatch.ui
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.PowerManager
@@ -8,7 +11,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,19 +77,20 @@ class MainActivity : ComponentActivity() {
         // Même APK sur montre et téléphone : interface Wear OS ou interface mobile.
         val isWatch = packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
         if (isWatch) lifecycle.addObserver(ambientObserver) else enableEdgeToEdge()
-        val power = getSystemService(PowerManager::class.java)
         if (savedInstanceState == null) readPage(intent)
 
         setContent {
+            // Économiseur de batterie : lu au départ puis suivi en direct (null possible sur certains appareils).
+            val powerSave = rememberPowerSave()
             val settings by appContainer.settings.settings.collectAsStateWithLifecycle(initialValue = UserSettings())
             if (isWatch) {
-                TidalTheme(dark = settings.darkTheme, ambient = ambient, reduceMotion = power.isPowerSaveMode) {
+                TidalTheme(dark = settings.darkTheme, ambient = ambient, reduceMotion = powerSave) {
                     AppScaffold {
                         TidalNavHost(tideVm)
                     }
                 }
             } else {
-                PhoneTheme(dark = settings.darkTheme, reduceMotion = power.isPowerSaveMode) {
+                PhoneTheme(dark = settings.darkTheme, reduceMotion = powerSave) {
                     PhoneHome(
                         tideVm.state.collectAsStateWithLifecycle().value, viewModel(), viewModel(),
                         requestedPage = requestedPage, onPageShown = { requestedPage = null },
@@ -90,4 +99,25 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+/** Vrai quand l'économiseur de batterie est actif ; suit les changements en direct (récepteur retiré à la sortie). */
+@Composable
+private fun rememberPowerSave(): Boolean {
+    val context = LocalContext.current
+    val pm = remember(context) { context.getSystemService(PowerManager::class.java) }
+    var saving by remember { mutableStateOf(pm?.isPowerSaveMode ?: false) }
+    DisposableEffect(context, pm) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) {
+                saving = pm?.isPowerSaveMode ?: false
+            }
+        }
+        ContextCompat.registerReceiver(
+            context, receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        saving = pm?.isPowerSaveMode ?: false
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    return saving
 }

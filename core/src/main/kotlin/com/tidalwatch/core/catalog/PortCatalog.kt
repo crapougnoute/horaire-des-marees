@@ -81,11 +81,14 @@ object PortCatalog {
             .map { it to distanceKm(latitude, longitude, it.latitude, it.longitude) }
             .minBy { it.second }
 
+    private val MARKS = Regex("\\p{M}+")
+    private val NON_ALNUM = Regex("[^a-z0-9]+")
+
     fun normalize(s: String): String =
         Normalizer.normalize(s, Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "")
+            .replace(MARKS, "")
             .lowercase()
-            .replace(Regex("[^a-z0-9]+"), " ")
+            .replace(NON_ALNUM, " ")
             .trim()
 
     /** Distance orthodromique (haversine). */

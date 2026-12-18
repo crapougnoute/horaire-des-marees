@@ -4,6 +4,43 @@ Chaque version publiée devient une [release GitHub](https://github.com/crapougn
 La section du haut décrit la prochaine version : elle est publiée automatiquement à la fusion dans `main`
 (numéro de version = numéro de build, « 1.N »). Une nouvelle section = une nouvelle release.
 
+## Stabilité et fluidité sur la montre : fin des plantages, affichage revu (18 décembre 2026)
+
+**Plantages corrigés**
+- **Montres Wear OS 3 (Android 11, ex. Galaxy Watch 4)** : planter dès qu'une alerte de marée était programmée
+  (alarme exacte non disponible sur cette version d'Android). Corrigé, avec repli automatique.
+- Plus aucune erreur en arrière-plan (réseau, base de données, réglages, localisation) ne peut fermer l'appli :
+  elles sont interceptées et l'appli garde son dernier état affiché.
+- Liste « Prochaines marées » : plus de plantage si deux marées tombent à la même seconde.
+- Les complications du cadran ne plantent plus et ne ralentissent plus le cadran : elles lisent uniquement les
+  données déjà calculées (elles se remplissent à la première ouverture de l'appli ou à la synchro suivante).
+- Mises à jour : une installation qui échoue ne reste plus bloquée sur « Confirmez l'installation », et le fichier
+  téléchargé est supprimé ensuite.
+
+**Fluidité et batterie**
+- Ouverture plus rapide : le catalogue mondial des stations n'est plus chargé sur le thread principal au lancement.
+- Animation d'ouverture (houle) et flèche de tendance : seul le dessin est actualisé, plus l'écran entier.
+- Recherche de port : plus de recompilation de motifs à chaque lettre tapée.
+- Lever/coucher du soleil, lune et horaires photo calculés hors du thread principal.
+- Synchronisation en ligne : ne re-télécharge plus les jours déjà en mémoire, nettoie les anciennes données.
+- Le mode économie d'énergie de la montre est pris en compte immédiatement (animations coupées sans relancer l'appli).
+
+**Affichage sur écran rond**
+- Écrans Courbe, Lune, Photo, Prochaines marées : « Chargement… » pendant le calcul (plus d'écran vide ni de faux
+  « aucune donnée »), et message dédié s'il n'y a plus de marée à venir.
+- Textes qui ne se chevauchent plus et ne sont plus coupés : « Marée descendante », « Pleine mer », lignes
+  d'information longues (passage à 2 lignes si besoin), notes longues remplacées par des versions courtes sur la montre.
+- Boutons plus grands (48 dp) : favoris, jours de la courbe. Courbe adaptée aux petits écrans.
+- Thème clair : meilleur contraste des boutons.
+
+**Calculs**
+- Lever et coucher du soleil calculés hors ligne : corrigé pour l'Asie-Pacifique et l'ouest des Amériques
+  (les heures pouvaient être décalées de plusieurs jours).
+- Prévisions de marée : plus de valeurs erronées rares quand deux calculs se croisent.
+- Si l'horloge de la montre recule, les données ne sont plus considérées comme fraîches à tort.
+
+**Widgets (téléphone)** : images plafonnées pour éviter qu'un grand widget reste figé, plus de plantage au rafraîchissement.
+
 ## Nouvelle interface téléphone : onglets en bas, calendrier, lune synchronisée (8 décembre 2026)
 
 **Navigation repensée** : le menu en haut à gauche est remplacé par une **barre d'onglets en bas de l'écran**

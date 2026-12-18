@@ -17,6 +17,8 @@ import com.tidalwatch.core.repository.TideResult
 import com.tidalwatch.core.tide.TideCalculator
 import com.tidalwatch.core.tide.TideSnapshot
 import com.tidalwatch.data.prefs.UserSettings
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 
@@ -42,7 +45,8 @@ enum class SyncStatus {
 }
 
 data class TideLoadState(
-    val port: Port = PortCatalog.require(PortCatalog.DEFAULT_PORT_ID),
+    // Port par défaut tiré de la liste de base : ne charge pas le catalogue mondial sur le thread principal.
+    val port: Port = PortCatalog.ports.first { it.id == PortCatalog.DEFAULT_PORT_ID },
     val data: TideDataSet? = null,
     val status: SyncStatus = SyncStatus.LOADING,
     val error: TideProviderException? = null,
@@ -80,18 +84,28 @@ class TideViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Dernier état valide : conservé si un calcul échoue, pour ne jamais figer l'écran. */
+    private var lastState: TideUiState? = null
+
     val state: StateFlow<TideUiState?> = combine(_load, container.settings.settings, ticker, OnlineAstro.version) { load, settings, now, _ ->
-        val day = now.atZone(load.port.timeZone).toLocalDate()
-        val local = SunCalculator.times(day, load.port.latitude, load.port.longitude)
-        val online = OnlineAstro.get(load.port, day)
-        TideUiState(
-            load = load,
-            settings = settings,
-            now = now,
-            snapshot = load.data?.let { TideCalculator.snapshot(now, it) },
-            moon = MoonCalculator.info(now),
-            sun = if (online != null) SunTimes(online.sunrise ?: local.sunrise, online.sunset ?: local.sunset) else local,
-        )
+        try {
+            val day = now.atZone(load.port.timeZone).toLocalDate()
+            val local = SunCalculator.times(day, load.port.latitude, load.port.longitude)
+            val online = OnlineAstro.get(load.port, day)
+            TideUiState(
+                load = load,
+                settings = settings,
+                now = now,
+                snapshot = load.data?.let { TideCalculator.snapshot(now, it) },
+                moon = MoonCalculator.info(now),
+                sun = if (online != null) SunTimes(online.sunrise ?: local.sunrise, online.sunset ?: local.sunset) else local,
+            ).also { lastState = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Repli sûr : on garde le dernier état connu plutôt que de tuer le flux (écran figé).
+            lastState
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
@@ -108,18 +122,36 @@ class TideViewModel(app: Application) : AndroidViewModel(app) {
     private fun load(force: Boolean) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            val s = container.settings.current()
-            val port = PortCatalog.require(s.portId)
-            _load.update {
-                if (it.port.id != port.id) TideLoadState(port = port) else it.copy(refreshing = true)
-            }
-            // Lever / coucher officiels en ligne, en parallèle du calcul des marées (ignoré hors ligne).
-            launch { if (OnlineAstro.sync(port, force = force)) com.tidalwatch.widget.TideWidgets.updateAll(getApplication()) }
-            val result = container.loadTides(port, force)
-            _load.value = when (result) {
-                is TideResult.Fresh -> TideLoadState(port, result.data, SyncStatus.UP_TO_DATE)
-                is TideResult.Cached -> TideLoadState(port, result.data, SyncStatus.UP_TO_DATE, result.error)
-                is TideResult.Failure -> TideLoadState(port, null, SyncStatus.ERROR, result.error)
+            try {
+                val s = container.settings.current()
+                // Le catalogue mondial se charge hors du thread principal ; port inconnu : port par défaut.
+                val port = withContext(Dispatchers.Default) {
+                    PortCatalog.byId(s.portId) ?: PortCatalog.byId(PortCatalog.DEFAULT_PORT_ID)
+                } ?: return@launch
+                _load.update {
+                    if (it.port.id != port.id) TideLoadState(port = port) else it.copy(refreshing = true)
+                }
+                // Lever / coucher officiels en ligne, en parallèle du calcul des marées (ignoré hors ligne).
+                launch {
+                    try {
+                        if (OnlineAstro.sync(port, force = force)) com.tidalwatch.widget.TideWidgets.updateAll(getApplication())
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Données en ligne facultatives : on ignore l'échec.
+                    }
+                }
+                val result = container.loadTides(port, force)
+                _load.value = when (result) {
+                    is TideResult.Fresh -> TideLoadState(port, result.data, SyncStatus.UP_TO_DATE)
+                    is TideResult.Cached -> TideLoadState(port, result.data, SyncStatus.UP_TO_DATE, result.error)
+                    is TideResult.Failure -> TideLoadState(port, null, SyncStatus.ERROR, result.error)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Aucune exception ne doit remonter dans viewModelScope : on sort de l'état « chargement ».
+                _load.update { it.copy(refreshing = false, status = if (it.data == null) SyncStatus.ERROR else it.status) }
             }
         }
     }

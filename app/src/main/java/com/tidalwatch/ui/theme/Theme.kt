@@ -109,7 +109,8 @@ fun TidalTheme(dark: Boolean, ambient: Boolean, reduceMotion: Boolean, content: 
     }
     val scheme = ColorScheme(
         primary = colors.accent,
-        onPrimary = if (colors.isDark) Brand.Night else Color.White,
+        // Thème clair : texte quasi noir sur l'accent #0B8E9A (contraste ≈ 4,9:1 ; le blanc n'en donnait que 3,9:1).
+        onPrimary = if (colors.isDark) Brand.Night else Color(0xFF031018),
         primaryContainer = colors.surfaceHigh,
         onPrimaryContainer = colors.text,
         secondary = colors.accentBright,

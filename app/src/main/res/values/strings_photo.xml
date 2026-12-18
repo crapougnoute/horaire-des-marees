@@ -13,6 +13,7 @@
     <string name="photo_today_section">Lumière du jour</string>
     <string name="photo_moon_section">Lune pour la photo</string>
     <string name="photo_note">Heure dorée : soleil entre −4° et +6°. Heure bleue : entre −6° et −4°. Nuit noire : soleil sous −18°. Calcul sur l\'appareil, précision ≈ 2 min.</string>
+    <string name="photo_note_watch">Dorée : soleil entre −4° et +6°. Bleue : entre −6° et −4°. Nuit noire : sous −18°.</string>
 
     <string name="band_day">Plein jour</string>
     <string name="band_golden">Heure dorée</string>

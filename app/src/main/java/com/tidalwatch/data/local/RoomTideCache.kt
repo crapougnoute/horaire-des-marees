@@ -14,24 +14,29 @@ class RoomTideCache(private val dao: TideDao) : TideCache {
 
     override suspend fun load(portId: String, source: DataSource): TideDataSet? {
         val key = key(portId, source)
-        val d = dao.dataset(key) ?: return null
-        return TideDataSet(
-            portId = d.portId,
-            source = source,
-            events = dao.events(key).map {
-                TideEvent(Instant.ofEpochSecond(it.epochSeconds), it.heightM, TideType.valueOf(it.type), it.coefficient)
-            },
-            heights = dao.heights(key).map { TideHeight(Instant.ofEpochSecond(it.epochSeconds), it.heightM) },
-            fetchedAt = Instant.ofEpochSecond(d.fetchedAtEpoch),
-            sourceStationName = d.sourceStationName,
-            datum = d.datum,
-            copyright = d.copyright,
-        )
+        val (d, events, heights) = dao.load(key) ?: return null
+        // Valeur inconnue (cache d'une autre version) : on traite comme un cache absent, il sera recalculé.
+        return try {
+            TideDataSet(
+                portId = d.portId,
+                source = source,
+                events = events.map {
+                    TideEvent(Instant.ofEpochSecond(it.epochSeconds), it.heightM, TideType.valueOf(it.type), it.coefficient)
+                },
+                heights = heights.map { TideHeight(Instant.ofEpochSecond(it.epochSeconds), it.heightM) },
+                fetchedAt = Instant.ofEpochSecond(d.fetchedAtEpoch),
+                sourceStationName = d.sourceStationName,
+                datum = d.datum,
+                copyright = d.copyright,
+            )
+        } catch (e: IllegalArgumentException) {
+            null
+        }
     }
 
     override suspend fun save(data: TideDataSet) {
         val key = key(data.portId, data.source)
-        val port = PortCatalog.require(data.portId)
+        val port = PortCatalog.byId(data.portId) ?: return // port inconnu : rien à mettre en cache
         dao.replace(
             TideDatasetEntity(
                 datasetKey = key,

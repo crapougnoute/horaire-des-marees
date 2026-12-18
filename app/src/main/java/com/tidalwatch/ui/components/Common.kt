@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,8 +44,24 @@ fun TidalCard(
 @Composable
 fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, highlight: Boolean = false) {
     val c = LocalTidalColors.current
+    // Largeur utile estimée (écran - marges de liste et de carte) vs. largeur du libellé + de la valeur (≈ 6 dp / 8,8 dp par caractère).
+    // Si les deux ne tiennent pas côte à côte (ex. « Heure bleue (matin) » + « 05:31 → 06:02 »), on les empile
+    // au lieu d'écraser la valeur sur une colonne de 2 caractères.
+    // L'estimation est multipliée par la taille de police système (fontScale) avec une marge de 10 %.
+    val availableDp = LocalConfiguration.current.screenWidthDp - 56
+    val fontScale = LocalDensity.current.fontScale
+    if ((label.length * 6f + value.length * 8.8f) * fontScale * 1.1f + 8f > availableDp) {
+        Column(modifier.fillMaxWidth()) {
+            Text(label, style = TidalType.caption, color = c.textMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                value, style = TidalType.value, color = if (highlight) c.accentBright else c.text,
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        return
+    }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        // Le libellé garde sa largeur ; une valeur longue (nom de station) passe sur 2 lignes.
+        // Le libellé garde sa largeur (une ligne) ; la valeur prend le reste.
         Text(label, style = TidalType.caption, color = c.textMuted, maxLines = 1)
         Spacer(Modifier.width(6.dp))
         Text(

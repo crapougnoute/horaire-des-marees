@@ -9,11 +9,14 @@ import com.tidalwatch.core.catalog.PortCatalog
 import com.tidalwatch.core.model.Port
 import com.tidalwatch.location.NearestPortLocator
 import com.tidalwatch.notifications.TideAlertScheduler
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -40,37 +43,71 @@ class PortsViewModel(app: Application) : AndroidViewModel(app) {
     val locate: StateFlow<LocateState> = _locate.asStateFlow()
 
     val state: StateFlow<PortsUiState> = combine(query, container.settings.settings) { q, s ->
-        PortsUiState(
-            query = q,
-            results = PortCatalog.search(q),
-            favorites = s.favorites.mapNotNull { PortCatalog.byId(it) }.sortedBy { it.name },
-            selectedId = s.portId,
-            favoriteIds = s.favorites,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PortsUiState())
+        try {
+            PortsUiState(
+                query = q,
+                results = PortCatalog.search(q),
+                favorites = s.favorites.mapNotNull { PortCatalog.byId(it) }.sortedBy { it.name },
+                selectedId = s.portId,
+                favoriteIds = s.favorites,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Repli sûr : liste de base, pour ne pas figer l'écran.
+            PortsUiState(query = q, selectedId = s.portId, favoriteIds = s.favorites)
+        }
+    }
+        // Le catalogue mondial (2 000+ stations) se charge et se filtre hors du thread principal.
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PortsUiState())
 
     fun setQuery(q: String) { query.value = q.trim() }
 
     fun select(port: Port) {
         if (!port.dataAvailable) return
         viewModelScope.launch {
-            container.settings.selectPort(port.id)
-            // Complications et alertes suivent le port principal.
-            ComplicationUpdater.requestAll(getApplication())
-            TideAlertScheduler.reschedule(getApplication(), container)
+            try {
+                container.settings.selectPort(port.id)
+                // Complications et alertes suivent le port principal.
+                ComplicationUpdater.requestAll(getApplication())
+                TideAlertScheduler.reschedule(getApplication(), container)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Échec d'écriture des préférences : le port reste inchangé, pas de plantage.
+            }
         }
     }
 
-    fun toggleFavorite(port: Port) = viewModelScope.launch { container.settings.toggleFavorite(port.id) }
+    fun toggleFavorite(port: Port) = viewModelScope.launch {
+        try {
+            container.settings.toggleFavorite(port.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Échec d'écriture des préférences : ignoré, pas de plantage.
+        }
+    }
 
     fun hasLocationPermission() = locator.hasPermission()
 
     fun locateNearest() {
         _locate.value = LocateState.Searching
         viewModelScope.launch {
-            _locate.value = locator.locate()?.let { LocateState.Found(it.first, it.second) } ?: LocateState.Unavailable
+            _locate.value = try {
+                locator.locate()?.let { LocateState.Found(it.first, it.second) } ?: LocateState.Unavailable
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // SecurityException (permission retirée), service de localisation absent, etc.
+                LocateState.Unavailable
+            }
         }
     }
+
+    /** Permission de localisation refusée : l'écran affiche « position indisponible ». */
+    fun markLocateUnavailable() { _locate.value = LocateState.Unavailable }
 
     fun resetLocate() { _locate.value = LocateState.Idle }
 }

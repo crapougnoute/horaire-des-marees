@@ -43,13 +43,17 @@ fun PhotoScreen(state: TideUiState?) {
     val fmt = remember { TideFormat() }
     val listState = rememberScalingLazyListState()
     OceanBackground(waterLevel = 0f) {
-        if (state == null) return@OceanBackground
+        if (state == null) {
+            LoadingMessage()
+            return@OceanBackground
+        }
         val port = state.port
         val zone = port.timeZone
         val info = rememberPhotoInfo(port, state.today)
-        val sun = SkyCalculator.sun(state.now, port.latitude, port.longitude)
-        val moon = SkyCalculator.moon(state.now, port.latitude, port.longitude)
-        val next = info.nextEvent(state.now)
+        // Mémorisés : recalculés seulement quand l'instant (1 par minute), le port ou la journée changent.
+        val sun = remember(state.now, port.id) { SkyCalculator.sun(state.now, port.latitude, port.longitude) }
+        val moon = remember(state.now, port.id) { SkyCalculator.moon(state.now, port.latitude, port.longitude) }
+        val next = remember(info, state.now) { info.nextEvent(state.now) }
         ScreenScaffold(scrollState = listState) {
             ScalingLazyColumn(
                 state = listState,
@@ -89,7 +93,7 @@ fun PhotoScreen(state: TideUiState?) {
                             stringResource(R.string.photo_moon_position, fmt.degrees(moon.altitudeDeg), fmt.azimuth(moon.azimuthDeg)),
                     )
                 }
-                item { Note(stringResource(R.string.photo_note)) }
+                item { Note(stringResource(R.string.photo_note_watch)) }
             }
         }
     }

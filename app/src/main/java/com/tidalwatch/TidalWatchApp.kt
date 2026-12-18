@@ -3,6 +3,7 @@ package com.tidalwatch
 import android.app.Application
 import android.net.ConnectivityManager
 import android.net.Network
+import android.util.Log
 import com.tidalwatch.core.catalog.PortCatalog
 import com.tidalwatch.data.astro.OnlineAstro
 import com.tidalwatch.widget.TideWidgets
@@ -10,6 +11,8 @@ import kotlinx.coroutines.launch
 import com.tidalwatch.di.AppContainer
 import com.tidalwatch.notifications.NotificationChannels
 import com.tidalwatch.sync.SyncScheduler
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,8 +21,11 @@ open class TidalWatchApp : Application() {
     lateinit var container: AppContainer
         private set
 
-    /** Portée applicative pour les tâches courtes hors écran. */
-    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** Portée applicative pour les tâches courtes hors écran (une exception est journalisée, jamais fatale). */
+    val appScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default +
+            CoroutineExceptionHandler { _, e -> Log.w("TidalWatchApp", "Exception ignorée dans appScope", e) },
+    )
 
     override fun onCreate() {
         super.onCreate()
@@ -32,8 +38,14 @@ open class TidalWatchApp : Application() {
             getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
                     appScope.launch {
-                        val port = PortCatalog.byId(container.settings.current().portId) ?: return@launch
-                        if (OnlineAstro.sync(port)) TideWidgets.updateAll(this@TidalWatchApp)
+                        try {
+                            val port = PortCatalog.byId(container.settings.current().portId) ?: return@launch
+                            if (OnlineAstro.sync(port)) TideWidgets.updateAll(this@TidalWatchApp)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.w("TidalWatchApp", "Synchronisation au retour du réseau impossible", e)
+                        }
                     }
                 }
             })

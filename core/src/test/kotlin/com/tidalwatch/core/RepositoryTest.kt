@@ -86,4 +86,14 @@ class RepositoryTest {
         val r = TideRepository(InMemoryTideCache(), clock).get(PortCatalog.require("nantes"), HarmonicTideProvider(clock))
         assertTrue(r is TideResult.Failure && r.error is TideProviderException.StationUnavailable)
     }
+
+    @Test fun clockGoingBackwardsMakesCacheStale() = runTest {
+        val cache = InMemoryTideCache()
+        val p = CountingProvider(clock)
+        TideRepository(cache, clock).get(brest, p)
+        val earlier = Clock.fixed(now.minus(Duration.ofHours(2)), ZoneOffset.UTC)
+        val r = TideRepository(cache, earlier).get(brest, p)
+        assertTrue(r is TideResult.Fresh)
+        assertEquals(2, p.calls)
+    }
 }

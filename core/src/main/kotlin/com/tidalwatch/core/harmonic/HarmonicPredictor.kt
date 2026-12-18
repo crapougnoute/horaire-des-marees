@@ -33,45 +33,53 @@ internal class HarmonicPredictor(private val station: HarmonicStation, constitue
 
     private val terms = station.constituents.filter { it.name in ARGUMENTS && constituentFilter(it.name) }
 
-    // Corrections nodales et arguments V0 recalculés au plus une fois par jour (variation lente).
-    private var cacheDay = Long.MIN_VALUE
-    private var cacheF = DoubleArray(0)
-    private var cacheU = DoubleArray(0)
-    private var cacheSpeed = DoubleArray(0) // degrés / heure
-    private var cacheV0 = DoubleArray(0) // degrés à minuit UTC du jour
+    /** Corrections nodales et arguments V0 d'un jour UTC : objet immuable, publié d'un bloc. */
+    private class DayCache(
+        val day: Long,
+        val f: DoubleArray,
+        val u: DoubleArray,
+        val speed: DoubleArray, // degrés / heure
+        val v0: DoubleArray, // degrés à minuit UTC du jour
+    )
+
+    // Recalculé au plus une fois par jour (variation lente) ; champ @Volatile car partagé entre threads.
+    @Volatile
+    private var cache: DayCache? = null
 
     fun height(t: Instant): Double {
         val day = Math.floorDiv(t.epochSecond, 86_400L)
-        if (day != cacheDay) prepare(day)
+        val c = cache?.takeIf { it.day == day } ?: prepare(day)
         val hours = (t.epochSecond - day * 86_400L) / 3600.0
         var h = station.meanLevelM
         for (i in terms.indices) {
-            val arg = cacheV0[i] + cacheSpeed[i] * hours + cacheU[i] - terms[i].phaseDeg
-            h += cacheF[i] * terms[i].amplitudeM * cos(arg * DEG)
+            val arg = c.v0[i] + c.speed[i] * hours + c.u[i] - terms[i].phaseDeg
+            h += c.f[i] * terms[i].amplitudeM * cos(arg * DEG)
         }
         return h
     }
 
-    private fun prepare(day: Long) {
+    private fun prepare(day: Long): DayCache {
         val t0 = Instant.ofEpochSecond(day * 86_400L)
         val a0 = Astro.at(t0)
         val a1 = Astro.at(t0.plusSeconds(3600))
-        cacheF = DoubleArray(terms.size)
-        cacheU = DoubleArray(terms.size)
-        cacheSpeed = DoubleArray(terms.size)
-        cacheV0 = DoubleArray(terms.size)
+        val f = DoubleArray(terms.size)
+        val u = DoubleArray(terms.size)
+        val speed = DoubleArray(terms.size)
+        val v0 = DoubleArray(terms.size)
         terms.forEachIndexed { i, c ->
             val arg = ARGUMENTS.getValue(c.name)
-            val v0 = arg.v(a0)
-            var speed = arg.v(a1) - v0
-            speed = ((speed % 360) + 360) % 360 // vitesse angulaire réelle (< 360°/h)
-            cacheV0[i] = v0
-            cacheSpeed[i] = speed
-            val (f, u) = Nodal.fu(c.name, a0)
-            cacheF[i] = f
-            cacheU[i] = u
+            val v = arg.v(a0)
+            var sp = arg.v(a1) - v
+            sp = ((sp % 360) + 360) % 360 // vitesse angulaire réelle (< 360°/h)
+            v0[i] = v
+            speed[i] = sp
+            val (ff, uu) = Nodal.fu(c.name, a0)
+            f[i] = ff
+            u[i] = uu
         }
-        cacheDay = day
+        val result = DayCache(day, f, u, speed, v0)
+        cache = result
+        return result
     }
 
     /** Hauteurs régulières sur [from, from+span]. */

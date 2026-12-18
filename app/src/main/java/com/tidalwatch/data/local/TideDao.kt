@@ -32,6 +32,13 @@ interface TideDao {
     @Query("DELETE FROM tide_heights WHERE datasetKey = :key")
     suspend fun deleteHeights(key: String)
 
+    /** Lecture cohérente (une seule transaction) de l'en-tête, des événements et des hauteurs. */
+    @Transaction
+    suspend fun load(key: String): Triple<TideDatasetEntity, List<TideEventEntity>, List<TideHeightEntity>>? {
+        val d = dataset(key) ?: return null
+        return Triple(d, events(key), heights(key))
+    }
+
     /** Remplacement atomique : jamais de mélange entre ancienne et nouvelle actualisation. */
     @Transaction
     suspend fun replace(d: TideDatasetEntity, e: List<TideEventEntity>, h: List<TideHeightEntity>) {

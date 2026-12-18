@@ -3,6 +3,7 @@ package com.tidalwatch.complication
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.util.Log
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationText
 import androidx.wear.watchface.complications.data.ComplicationType
@@ -22,6 +23,7 @@ import com.tidalwatch.core.format.TideFormat
 import com.tidalwatch.core.model.Port
 import com.tidalwatch.core.model.TideDataSet
 import com.tidalwatch.ui.MainActivity
+import kotlinx.coroutines.CancellationException
 import java.time.Instant
 
 /**
@@ -45,17 +47,26 @@ abstract class BaseTideComplicationService : SuspendingTimelineComplicationDataS
     override fun getPreviewData(type: ComplicationType): ComplicationData? = preview(type)
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationDataTimeline? {
-        val type = request.complicationType
-        val cached = applicationContext.appContainer.dataForSelectedPort()
-            ?: return ComplicationDataTimeline(NoDataComplicationData(), emptyList())
-        val (port, data) = cached
-        val now = Instant.now()
-        val default = build(type, port, data, now) ?: NoDataComplicationData()
-        val points = (listOf(now) + changePoints(now, port, data).filter { it.isAfter(now) }).distinct().sorted()
-        val entries = points.zipWithNext().take(MAX_ENTRIES).mapNotNull { (start, end) ->
-            build(type, port, data, start)?.let { TimelineEntry(TimeInterval(start, end), it) }
+        return try {
+            val type = request.complicationType
+            // Cache seul : une complication ne lance ni recalcul ni réseau.
+            val cached = applicationContext.appContainer.cachedDataForSelectedPort()
+                ?: return ComplicationDataTimeline(NoDataComplicationData(), emptyList())
+            val (port, data) = cached
+            val now = Instant.now()
+            val default = build(type, port, data, now) ?: NoDataComplicationData()
+            val points = (listOf(now) + changePoints(now, port, data).filter { it.isAfter(now) }).distinct().sorted()
+            val entries = points.zipWithNext().take(MAX_ENTRIES).mapNotNull { (start, end) ->
+                build(type, port, data, start)?.let { TimelineEntry(TimeInterval(start, end), it) }
+            }
+            ComplicationDataTimeline(default, entries)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Jamais d'exception vers le cadran : valeur vide sûre.
+            Log.w("TideComplication", "Complication impossible", e)
+            ComplicationDataTimeline(NoDataComplicationData(), emptyList())
         }
-        return ComplicationDataTimeline(default, entries)
     }
 
     protected fun text(s: String): ComplicationText = PlainComplicationText.Builder(s).build()

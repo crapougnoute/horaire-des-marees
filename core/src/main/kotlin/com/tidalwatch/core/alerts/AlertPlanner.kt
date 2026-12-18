@@ -62,10 +62,10 @@ object AlertPlanner {
             if (enabled && fire.isAfter(now)) out += PlannedAlert(id(kind, e.time), kind, fire, e)
         }
         if (config.coefficient) {
-            upcoming.filter { it.type == TideType.HIGH && (it.coefficient ?: 0) >= config.coefThreshold }
+            upcoming.filter { it.type == TideType.HIGH && it.coefficient?.let { c -> c >= config.coefThreshold } == true }
                 .groupBy { it.time.atZone(zone).toLocalDate() }
                 .forEach { (day, list) ->
-                    val best = list.maxBy { it.coefficient!! }
+                    val best = list.maxByOrNull { it.coefficient ?: 0 } ?: return@forEach
                     val morning = day.atTime(config.coefTime).atZone(zone).toInstant()
                     val fire = if (morning.isAfter(now)) morning else now.plusSeconds(5)
                     if (fire.isBefore(best.time)) out += PlannedAlert(id(AlertKind.COEFFICIENT, morning), AlertKind.COEFFICIENT, fire, best)

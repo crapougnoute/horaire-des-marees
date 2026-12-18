@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -50,7 +51,10 @@ fun TideClock(
     // Angle depuis le haut, sens horaire : 0° = PM, 180° = BM.
     val target = (if (previousType == TideType.HIGH) 0f else 180f) + 180f * progress.coerceIn(0f, 1f)
     val angle by animateFloatAsState(target, if (reduce) tween(0) else tween(800), label = "hand")
-    val labelStyle = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+    // Styles mémorisés : pas de nouvel objet à chaque image de l'animation de l'aiguille.
+    val labelStyle = remember(c.textMuted) {
+        TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, color = c.textMuted)
+    }
 
     Canvas(modifier.fillMaxSize()) {
         val stroke = 4.dp.toPx()
@@ -89,9 +93,9 @@ fun TideClock(
                 )
             }
         }
-        val pm = measurer.measure(pmLabel, labelStyle.copy(color = c.textMuted))
+        val pm = measurer.measure(pmLabel, labelStyle)
         drawText(pm, topLeft = Offset(center.x - pm.size.width / 2, center.y - radius + stroke + 11.dp.toPx()))
-        val bm = measurer.measure(bmLabel, labelStyle.copy(color = c.textMuted))
+        val bm = measurer.measure(bmLabel, labelStyle)
         drawText(bm, topLeft = Offset(center.x - bm.size.width / 2, center.y + radius - stroke - 11.dp.toPx() - bm.size.height))
 
         // Aiguille : pointe effilée vers l'intérieur + point lumineux sur l'anneau.

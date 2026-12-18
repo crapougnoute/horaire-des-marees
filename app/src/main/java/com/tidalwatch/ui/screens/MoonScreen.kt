@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -37,7 +39,10 @@ fun MoonScreen(state: TideUiState?) {
     val fmt = remember { TideFormat() }
     val listState = rememberScalingLazyListState()
     OceanBackground(waterLevel = 0f) {
-        if (state == null) return@OceanBackground
+        if (state == null) {
+            LoadingMessage()
+            return@OceanBackground
+        }
         val moon = state.moon
         val zone = state.port.timeZone
         ScreenScaffold(scrollState = listState) {
@@ -49,7 +54,10 @@ fun MoonScreen(state: TideUiState?) {
                 item {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         MoonGlyph(moon.elongationDeg, Modifier.size(86.dp))
-                        Text(stringResource(phaseName(moon.phase)), style = TidalType.value, color = c.text)
+                        Text(
+                            stringResource(phaseName(moon.phase)), style = TidalType.value, color = c.text,
+                            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
                         Text(
                             stringResource(R.string.moon_illumination, fmt.percent(moon.illumination)),
                             style = TidalType.caption, color = c.textMuted,
@@ -76,7 +84,7 @@ fun MoonScreen(state: TideUiState?) {
                         }
                     }
                 }
-                item { Note(stringResource(R.string.astro_note)) }
+                item { Note(stringResource(R.string.astro_note_watch)) }
             }
         }
     }

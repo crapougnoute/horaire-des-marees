@@ -32,6 +32,8 @@ object SunCalculator {
     }
 
     private fun event(start: Instant, lat: Double, lon: Double, rising: Boolean): Instant? {
+        // Base du jour UTC fixée une fois : la recalculer depuis t dérive d'un jour dès que minutes sort de [0, 1440).
+        val dayStart = start.atOffset(ZoneOffset.UTC).toLocalDate().atStartOfDay().toInstant(ZoneOffset.UTC)
         var t = start
         repeat(3) {
             val jd = t.toEpochMilli() / 86_400_000.0 + 2440587.5
@@ -55,7 +57,6 @@ object SunCalculator {
             val cosH = (cos(rad(90.833)) - sin(rad(lat)) * sin(rad(decl))) / (cos(rad(lat)) * cos(rad(decl)))
             if (cosH > 1 || cosH < -1) return null // jour ou nuit polaire
             val ha = deg(acos(cosH))
-            val dayStart = t.atOffset(ZoneOffset.UTC).toLocalDate().atStartOfDay().toInstant(ZoneOffset.UTC)
             val minutes = 720 - 4 * (lon + if (rising) ha else -ha) - eqTime
             t = dayStart.plusMillis((minutes * 60_000).toLong())
         }
