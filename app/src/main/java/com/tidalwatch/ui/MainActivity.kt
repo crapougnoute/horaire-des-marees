@@ -36,7 +36,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.compose.material3.AppScaffold
 import com.tidalwatch.appContainer
-import com.tidalwatch.data.prefs.UserSettings
 import com.tidalwatch.ui.navigation.TidalNavHost
 import com.tidalwatch.ui.phone.PhoneHome
 import com.tidalwatch.ui.phone.PhonePage
@@ -114,7 +113,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Économiseur de batterie : lu au départ puis suivi en direct (null possible sur certains appareils).
             val powerSave = rememberPowerSave()
-            val settings by appContainer.settings.settings.collectAsStateWithLifecycle(initialValue = UserSettings())
+            // null tant que les réglages ne sont pas lus (quelques ms) : évite un premier écran dans le mauvais thème.
+            val settings = appContainer.settings.settings.collectAsStateWithLifecycle(initialValue = null).value
+                ?: return@setContent
             if (isWatch) {
                 TidalTheme(dark = settings.darkTheme, ambient = ambient, reduceMotion = powerSave, theme = AppTheme.of(settings.theme)) {
                     AppScaffold {

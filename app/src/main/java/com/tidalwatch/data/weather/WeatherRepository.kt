@@ -51,11 +51,15 @@ object WeatherRepository {
     internal fun showForPreview(report: WeatherReport?) { _state.value = WeatherState(report) }
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("weather", Context.MODE_PRIVATE)
-        prefs = p
+        prefs = context.getSharedPreferences("weather", Context.MODE_PRIVATE)
+    }
+
+    /** Dernier relevé gardé hors ligne (à appeler hors du thread principal). Ne remplace jamais un relevé plus récent. */
+    fun loadCache() {
+        val p = prefs ?: return
         val json = p.getString("forecast", null) ?: return
-        val report = OpenMeteo.parseForecast(json, p.getString("place", "") ?: "", Instant.ofEpochMilli(p.getLong("at", 0)))
-        _state.value = WeatherState(report?.copy(marine = p.getString("marine", null)?.let(OpenMeteo::parseMarine)))
+        val report = OpenMeteo.parseForecast(json, p.getString("place", "") ?: "", Instant.ofEpochMilli(p.getLong("at", 0))) ?: return
+        _state.compareAndSet(WeatherState(), WeatherState(report.copy(marine = p.getString("marine", null)?.let(OpenMeteo::parseMarine))))
     }
 
     /** Ville au format enregistré dans les réglages : « nom|latitude|longitude ». */

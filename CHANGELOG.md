@@ -11,6 +11,7 @@ La section du haut décrit la prochaine version : elle est publiée automatiquem
 - Montre : le seuil de coefficient se règle avec le même sélecteur que les autres alertes ; icône ajoutée au port principal.
 - Météo : le chargement ne reste plus bloqué si l'on quitte l'écran pendant la mise à jour.
 - Téléphone : la fenêtre « Lieu de la météo » reste ouverte quand on tourne l'écran ; textes harmonisés.
+- Démarrage plus rapide : planification des tâches et lecture de la météo en cache sortis du premier écran ; plus de flash dans le mauvais thème à l'ouverture.
 - Publication : une fusion ne peut plus être bloquée par un message « skip ci » des captures d'écran.
 
 ## Météo Météo-France, cadran personnalisable et thèmes (20 décembre 2026)
