@@ -10,6 +10,9 @@ import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.tidalwatch.ui.screens.ChartScreen
 import com.tidalwatch.ui.screens.DashboardScreen
 import com.tidalwatch.ui.screens.MoonScreen
+import com.tidalwatch.ui.screens.OrganizeScreen
+import com.tidalwatch.ui.screens.WeatherPlaceScreen
+import com.tidalwatch.ui.screens.WeatherScreen
 import com.tidalwatch.ui.screens.PhotoScreen
 import com.tidalwatch.ui.screens.PortsScreen
 import com.tidalwatch.ui.screens.SettingsScreen
@@ -37,6 +40,15 @@ fun TidalNavHost(tideVm: TideViewModel) {
         composable(Routes.PORTS) {
             val vm: PortsViewModel = viewModel()
             PortsScreen(vm, onSelected = { nav.popBackStack(Routes.DASHBOARD, inclusive = false) })
+        }
+        composable(Routes.WEATHER) { WeatherScreen(state, onNavigate = go) }
+        composable(Routes.WEATHER_PLACE) {
+            val vm: SettingsViewModel = viewModel()
+            WeatherPlaceScreen(vm, state, onDone = { nav.popBackStack() })
+        }
+        composable(Routes.ORGANIZE) {
+            val vm: SettingsViewModel = viewModel()
+            OrganizeScreen(vm)
         }
         composable(Routes.SETTINGS) {
             val vm: SettingsViewModel = viewModel()

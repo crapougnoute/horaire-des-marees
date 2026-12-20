@@ -33,6 +33,7 @@ open class TidalWatchApp : Application() {
         NotificationChannels.create(this)
         SyncScheduler.schedule(this)
         OnlineAstro.init(this)
+        com.tidalwatch.data.weather.WeatherRepository.init(this)
         // Retour du réseau : on resynchronise lever / coucher en ligne (au plus toutes les 6 h).
         runCatching {
             getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {

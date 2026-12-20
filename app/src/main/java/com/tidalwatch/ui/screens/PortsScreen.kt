@@ -27,9 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
@@ -59,7 +59,7 @@ fun PortsScreen(vm: PortsViewModel, onSelected: () -> Unit) {
     val c = LocalTidalColors.current
     val state by vm.state.collectAsStateWithLifecycle()
     val locate by vm.locate.collectAsStateWithLifecycle()
-    val listState = rememberScalingLazyListState()
+    val listState = rememberTransformingLazyColumnState()
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val searchLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -79,7 +79,7 @@ fun PortsScreen(vm: PortsViewModel, onSelected: () -> Unit) {
 
     OceanBackground(waterLevel = 0.1f) {
         ScreenScaffold(scrollState = listState) {
-            ScalingLazyColumn(
+            TransformingLazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(top = 28.dp, bottom = 40.dp, start = 10.dp, end = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),

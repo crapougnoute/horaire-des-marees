@@ -13,8 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import com.tidalwatch.R
@@ -41,7 +41,7 @@ import com.tidalwatch.ui.viewmodel.TideUiState
 fun PhotoScreen(state: TideUiState?) {
     val c = LocalTidalColors.current
     val fmt = remember { TideFormat() }
-    val listState = rememberScalingLazyListState()
+    val listState = rememberTransformingLazyColumnState()
     OceanBackground(waterLevel = 0f) {
         if (state == null) {
             LoadingMessage()
@@ -55,7 +55,7 @@ fun PhotoScreen(state: TideUiState?) {
         val moon = remember(state.now, port.id) { SkyCalculator.moon(state.now, port.latitude, port.longitude) }
         val next = remember(info, state.now) { info.nextEvent(state.now) }
         ScreenScaffold(scrollState = listState) {
-            ScalingLazyColumn(
+            TransformingLazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(top = 26.dp, bottom = 40.dp, start = 12.dp, end = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -73,7 +73,7 @@ fun PhotoScreen(state: TideUiState?) {
                     }
                 }
                 item {
-                    LightTimeline(port, state.today, state.now, Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(14.dp))
+                    LightTimeline(port, state.today, state.now, Modifier.fillMaxWidth().padding(horizontal = 6.dp), barHeight = 16.dp, compact = true)
                 }
                 item {
                     TidalCard {

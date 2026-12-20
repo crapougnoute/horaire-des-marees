@@ -8,4 +8,7 @@ object Routes {
     const val MOON = "moon"
     const val PHOTO = "photo"
     const val SETTINGS = "settings"
+    const val WEATHER = "weather"
+    const val WEATHER_PLACE = "weather_place"
+    const val ORGANIZE = "organize"
 }

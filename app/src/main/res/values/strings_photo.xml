@@ -56,6 +56,7 @@
     <string name="move_up">Monter « %1$s »</string>
     <string name="move_down">Descendre « %1$s »</string>
     <string name="block_tide_now">Marée actuelle</string>
+    <string name="block_weather">Météo</string>
     <string name="block_coefficients">Coefficients de la semaine</string>
     <string name="block_sun">Soleil</string>
     <string name="block_night">Nuit noire</string>

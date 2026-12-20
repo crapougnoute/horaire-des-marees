@@ -4,6 +4,29 @@ Chaque version publiée devient une [release GitHub](https://github.com/crapougn
 La section du haut décrit la prochaine version : elle est publiée automatiquement à la fusion dans `main`
 (numéro de version = numéro de build, « 1.N »). Une nouvelle section = une nouvelle release.
 
+## Météo Météo-France, cadran personnalisable et thèmes (20 décembre 2026)
+
+**Météo** (sans clé, modèles AROME et ARPEGE de Météo-France via Open-Meteo)
+- Nouvel écran Météo sur la montre et nouveau bloc Météo sur l'accueil du téléphone : température, ressenti, ciel,
+  vent et rafales, humidité, pluie, prévisions heure par heure et sur 4 jours.
+- État de la mer au port : hauteur et direction de la houle, période, température de l'eau.
+- Lieu au choix : le port choisi, votre position, ou n'importe quelle ville (recherche).
+- Actualisée toutes les 15 minutes tant que l'appli est ouverte ; le dernier relevé reste affiché hors ligne, avec son heure.
+
+**Personnalisation**
+- Le cadran d'accueil se personnalise (montre et téléphone) : choix et ordre des infos au centre, des pastilles du bas
+  (coefficient, lune, marée suivante, soleil, température, vent, mer, lumière) et affichage ou non de l'horloge des marées.
+- Montre : le menu d'accueil se réorganise comme sur le téléphone (Paramètres › Personnaliser).
+- 7 thèmes de couleurs, en sombre ou en clair : Océan, Lagon, Coucher de soleil, Aurore boréale, Corail, Tempête, Noir intégral.
+
+**Montre**
+- Chaque menu s'ouvre en haut de la page (et plus au milieu).
+- Alertes : délais et heures réglables à la main avec − et + (fini les valeurs qui défilent à chaque appui).
+
+**Lumière (heure dorée, heure bleue…)**
+- Frise plus lisible : heures graduées, repère « maintenant » épais avec l'heure affichée, légende des couleurs
+  avec la lumière actuelle mise en avant.
+
 ## Cœur de calcul en Rust, lancement plus rapide (20 décembre 2026)
 
 **Moteur Rust** (même principe que Discord « Phoenix » : cœur en Rust, interface native)

@@ -1,5 +1,14 @@
 package com.tidalwatch
 
+import com.tidalwatch.core.weather.MarineNow
+import com.tidalwatch.core.weather.WeatherDay
+import com.tidalwatch.core.weather.WeatherHour
+import com.tidalwatch.core.weather.WeatherNow
+import com.tidalwatch.core.weather.WeatherReport
+import com.tidalwatch.data.weather.WeatherRepository
+import com.tidalwatch.ui.screens.OrganizeScreen
+import com.tidalwatch.ui.screens.WeatherScreen
+import com.tidalwatch.ui.theme.AppTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,9 +95,9 @@ class ScreenshotTest {
         )
     }
 
-    private fun shot(name: String, dark: Boolean = true, ambient: Boolean = false, content: @Composable () -> Unit) {
+    private fun shot(name: String, dark: Boolean = true, ambient: Boolean = false, theme: AppTheme = AppTheme.OCEAN, content: @Composable () -> Unit) {
         captureRoboImage("screenshots/$name.png") {
-            TidalTheme(dark = dark, ambient = ambient, reduceMotion = true) {
+            TidalTheme(dark = dark, ambient = ambient, reduceMotion = true, theme = theme) {
                 Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black)) {
                     // Heure système figée sur l'instant des prédictions (10:40 à Brest).
                     AppScaffold(timeText = { TimeText(timeSource = FixedTime) }) { content() }
@@ -105,6 +114,23 @@ class ScreenshotTest {
     @Test fun moon() { val s = state(); shot("4_lune_soleil") { MoonScreen(s) } }
     @Test fun photo() { val s = state(); shot("8_photo") { PhotoScreen(s) } }
 
+    @Test fun weather() {
+        val s = state()
+        WeatherRepository.showForPreview(sampleWeather(now))
+        shot("9_meteo") { WeatherScreen(s, {}) }
+    }
+
+    @Test fun dashboardCustom() {
+        val s = state().let { it.copy(settings = it.settings.copy(dialCenter = listOf("HEIGHT", "NEXT_TIDE", "WEATHER_LINE"), dialTiles = listOf("WIND", "SEA", "SUN"))) }
+        WeatherRepository.showForPreview(sampleWeather(now))
+        shot("1d_cadran_personnalise", theme = AppTheme.SUNSET) { DashboardScreen(s, {}, {}) }
+    }
+
+    @Test fun organize() {
+        val vm = SettingsViewModel(RuntimeEnvironment.getApplication())
+        shot("10_personnaliser") { OrganizeScreen(vm) }
+    }
+
     @Test fun ports() {
         val vm = PortsViewModel(RuntimeEnvironment.getApplication())
         shot("5_ports") { PortsScreen(vm, {}) }
@@ -117,6 +143,16 @@ class ScreenshotTest {
     }
 }
 
+/** Météo d'exemple (Brest, vent d'ouest, pluie) pour les captures. */
+internal fun sampleWeather(now: Instant) = WeatherReport(
+    place = "Brest",
+    fetchedAt = now,
+    current = WeatherNow(now, 9.4, 6.1, 87.0, 61, 31.5, 245.0, 58.3, 0.4),
+    hours = (0 until 24).map { WeatherHour(now.plusSeconds(it * 3600L), 9.0 + (it % 6) * 0.5, listOf(61, 80, 3, 2, 1, 3)[it % 6], if (it % 3 == 0) 0.6 else 0.0, 30.0) },
+    days = (0 until 4).map { WeatherDay(now.plusSeconds(it * 86_400L), listOf(63, 3, 2, 80)[it], 10.5 + it, 6.0 + it * 0.5, 4.0, 40.0) },
+    marine = MarineNow(2.4, 270.0, 9.8, 12.9),
+)
+
 private object FixedTime : TimeSource {
     @Composable override fun currentTime(): String = "10:40"
 }
@@ -126,13 +162,14 @@ private object FixedTime : TimeSource {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "fr-rFR-w411dp-h891dp-normal-long-notround-port-xxhdpi", application = ScreenshotApp::class)
 class PhoneScreenshotTest {
-    private fun shot(name: String, dark: Boolean, page: PhonePage = PhonePage.HOME, organize: Boolean = false) {
+    private fun shot(name: String, dark: Boolean, page: PhonePage = PhonePage.HOME, organize: Boolean = false, theme: AppTheme = AppTheme.OCEAN) {
         val s = ScreenshotTest().state()
+        WeatherRepository.showForPreview(sampleWeather(s.now))
         val app = RuntimeEnvironment.getApplication()
         val settingsVm = SettingsViewModel(app)
         val portsVm = PortsViewModel(app)
         captureRoboImage("screenshots/$name.png") {
-            PhoneTheme(dark = dark, reduceMotion = true) { PhoneHome(s, settingsVm, portsVm, startPage = page, startOrganizing = organize) }
+            PhoneTheme(dark = dark, reduceMotion = true, theme = theme) { PhoneHome(s, settingsVm, portsVm, startPage = page, startOrganizing = organize) }
         }
     }
 
@@ -146,6 +183,9 @@ class PhoneScreenshotTest {
     // Réglages groupés (port, affichage, alertes, à propos) : remplacent les entrées de l'ancien menu.
     @Config(qualifiers = "fr-rFR-w411dp-h1500dp-normal-long-notround-port-xxhdpi")
     @Test fun phoneSettings() = shot("7d_telephone_reglages", dark = true, page = PhonePage.SETTINGS)
+
+    @Config(qualifiers = "fr-rFR-w411dp-h2400dp-normal-long-notround-port-xxhdpi")
+    @Test fun phoneTheme() = shot("7i_telephone_theme_aurore", dark = true, theme = AppTheme.AURORA)
 
     @Test fun phoneMoonLight() = shot("7h_telephone_lune_clair", dark = false, page = PhonePage.MOON)
 
