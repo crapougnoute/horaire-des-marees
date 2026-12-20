@@ -119,7 +119,7 @@ internal fun WeatherCard(state: TideUiState, settingsVm: SettingsViewModel) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                StatTile("Vent", "${r.current.windKmh.roundToInt()} km/h" + (r.current.windDirectionDeg?.let { " " + fmt.azimuth(it).substringAfter(" ") } ?: ""),
+                StatTile("Vent" + (r.current.windDirectionDeg?.let { " " + fmt.azimuth(it).substringAfter(" ") } ?: ""), "${r.current.windKmh.roundToInt()} km/h",
                     valueColor = if (r.current.windKmh >= 50) c.alert else c.text)
                 r.current.gustKmh?.let { StatTile("Rafales", "${it.roundToInt()} km/h", valueColor = if (it >= 70) c.alert else c.text) }
                 r.current.humidityPct?.let { StatTile("Humidité", "${it.roundToInt()} %") }
