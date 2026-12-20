@@ -4,8 +4,12 @@ Chaque version publiée devient une [release GitHub](https://github.com/crapougn
 La section du haut décrit la prochaine version : elle est publiée automatiquement à la fusion dans `main`
 (numéro de version = numéro de build, « 1.N »). Une nouvelle section = une nouvelle release.
 
-## Corrections (20 décembre 2026)
+## Interface plus claire, corrections et catalogue en Rust (20 décembre 2026)
 
+- Personnaliser le cadran : aperçu en direct du cadran (téléphone et montre), infos à glisser pour les déplacer, ajout d'un appui.
+- Plus aucun texte coupé : titres sur une ligne, pastilles du cadran sur deux lignes quand il y en a quatre, textes qui s'ajustent à leur case.
+- Thèmes rangés en grille régulière, avec des noms courts.
+- Lumière : légende lisible (crépuscules nautique et astronomique distincts) et pastille de couleur devant chaque horaire, comme sur la frise.
 - Montre : chaque pastille du cadran ouvre l'écran qui la détaille (météo, lune, lumière, marées) au lieu d'ouvrir toujours la Lune.
 - Montre : les boutons − / + des alertes ne ratent plus un appui rapide.
 - Montre : le seuil de coefficient se règle avec le même sélecteur que les autres alertes ; icône ajoutée au port principal.

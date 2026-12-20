@@ -117,7 +117,7 @@ private fun Loading() {
 }
 
 @Composable
-private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -> Unit) {
+internal fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -> Unit) {
     val c = LocalTidalColors.current
     val fmt = remember { TideFormat() }
     val zone = state.port.timeZone

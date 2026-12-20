@@ -52,7 +52,7 @@ Le fichier à télécharger : [**horaire-des-marees.apk**](https://github.com/cr
 - **Météo sans clé** (modèles AROME et ARPEGE de **Météo-France**, via Open-Meteo) : maintenant, heure par heure, 4 jours, vent et rafales,
   et **état de la mer** (houle, température de l'eau). Lieu au choix : le port, votre position ou une ville. Actualisée toutes les 15 min
   quand l'appli est ouverte ; le dernier relevé reste affiché hors ligne.
-- **7 thèmes de couleurs** (Océan, Lagon, Coucher de soleil, Aurore boréale, Corail, Tempête, Noir intégral), en sombre ou en clair.
+- **7 thèmes de couleurs** (Océan, Lagon, Couchant, Aurore, Corail, Tempête, Noir), en sombre ou en clair.
 - **11 widgets** pour l'écran d'accueil du téléphone : marée maintenant, compte à rebours, courbe 24 h, horloge des marées, prochaines marées,
   semaine des marées, coefficients, heure bleue et dorée, nuit noire, lune, soleil. Un appui ouvre la bonne rubrique.
 - **Alertes personnalisables** : pleine mer, basse mer (délai réglable jusqu'à 6 h avant), fort coefficient (seuil et heure au choix), résumé quotidien, silence la nuit.

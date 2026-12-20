@@ -128,7 +128,7 @@ class ScreenshotTest {
 
     @Test fun organize() {
         val vm = SettingsViewModel(RuntimeEnvironment.getApplication())
-        shot("10_personnaliser") { OrganizeScreen(vm) }
+        shot("10_personnaliser") { OrganizeScreen(vm, state()) }
     }
 
     @Test fun ports() {

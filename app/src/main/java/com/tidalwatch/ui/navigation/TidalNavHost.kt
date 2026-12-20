@@ -48,7 +48,7 @@ fun TidalNavHost(tideVm: TideViewModel) {
         }
         composable(Routes.ORGANIZE) {
             val vm: SettingsViewModel = viewModel()
-            OrganizeScreen(vm)
+            OrganizeScreen(vm, state)
         }
         composable(Routes.SETTINGS) {
             val vm: SettingsViewModel = viewModel()

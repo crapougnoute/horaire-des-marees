@@ -85,11 +85,11 @@ enum class AppTheme(
 ) {
     OCEAN("Océan", Brand.Night, Brand.Ocean, Brand.Turquoise, Brand.Cyan, Color(0xFF0B8E9A)),
     LAGOON("Lagon", Color(0xFF04201C), Color(0xFF0A3A33), Color(0xFF2ED3A0), Color(0xFF7CF5CE), Color(0xFF0E8A66)),
-    SUNSET("Coucher de soleil", Color(0xFF1A1030), Color(0xFF3A1D4A), Color(0xFFFF8A5B), Color(0xFFFFC27A), Color(0xFFC4532A), Color(0xFFFF6F91)),
-    AURORA("Aurore boréale", Color(0xFF0B0F24), Color(0xFF1B2150), Color(0xFF9B8CFF), Color(0xFF5CF2C0), Color(0xFF5B4BD6)),
+    SUNSET("Couchant", Color(0xFF1A1030), Color(0xFF3A1D4A), Color(0xFFFF8A5B), Color(0xFFFFC27A), Color(0xFFC4532A), Color(0xFFFF6F91)),
+    AURORA("Aurore", Color(0xFF0B0F24), Color(0xFF1B2150), Color(0xFF9B8CFF), Color(0xFF5CF2C0), Color(0xFF5B4BD6)),
     CORAL("Corail", Color(0xFF1C0E14), Color(0xFF3A1A26), Color(0xFFFF6F91), Color(0xFFFFA3B8), Color(0xFFC23A5E), Color(0xFFFFC56B)),
     STORM("Tempête", Color(0xFF111418), Color(0xFF242A31), Color(0xFFB8C7D6), Color(0xFFE3ECF5), Color(0xFF4A5D70)),
-    AMOLED("Noir intégral", Color.Black, Color.Black, Brand.Turquoise, Brand.Cyan, Color(0xFF0B8E9A)),
+    AMOLED("Noir", Color.Black, Color.Black, Brand.Turquoise, Brand.Cyan, Color(0xFF0B8E9A)),
     ;
 
     fun colors(dark: Boolean): TidalColors = if (this == OCEAN) {

@@ -144,14 +144,19 @@ internal fun SectionTitle(text: String, icon: Int? = null) {
 
 /** Ligne libellé / valeur alignée à droite. */
 @Composable
-internal fun InfoLine(label: String, value: String, highlight: Boolean = false) {
+internal fun InfoLine(label: String, value: String, highlight: Boolean = false, dot: Color? = null) {
     val c = LocalTidalColors.current
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = c.textMuted, style = PhoneType.body)
+        // Pastille de la couleur du graphique : relie la ligne à sa bande sur la frise.
+        if (dot != null) {
+            Box(Modifier.size(10.dp).background(dot, androidx.compose.foundation.shape.CircleShape))
+            Spacer(Modifier.width(Space.s))
+        }
+        Text(label, color = c.textMuted, style = PhoneType.body, maxLines = 2, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(Space.m))
         Text(
             value, color = if (highlight) c.accentBright else c.text, style = PhoneType.bodyStrong,
-            textAlign = TextAlign.End, modifier = Modifier.weight(1f),
+            textAlign = TextAlign.End, maxLines = 1, softWrap = false,
         )
     }
 }
@@ -165,11 +170,11 @@ internal fun RowScope.StatTile(label: String, value: String, valueColor: Color =
             .padding(horizontal = Space.m, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(label.uppercase(), color = c.textMuted, style = PhoneType.overline.copy(fontSize = 10.sp, letterSpacing = 0.8.sp), maxLines = 1)
+        FitText(label.uppercase(), c.textMuted, PhoneType.overline.copy(fontSize = 10.sp, letterSpacing = 0.8.sp))
         Spacer(Modifier.height(2.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             leading?.invoke()
-            Text(value, color = valueColor, style = PhoneType.headline.copy(fontFeatureSettings = "tnum"), maxLines = 1)
+            FitText(value, valueColor, PhoneType.headline.copy(fontFeatureSettings = "tnum"))
         }
     }
 }
@@ -276,4 +281,15 @@ private fun RowScope.TabItem(page: PhonePage, selected: Boolean, onClick: () -> 
             style = PhoneType.tab.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
         )
     }
+}
+
+/** Texte sur une seule ligne qui rétrécit (jusqu'à 60 %) plutôt que d'être coupé ou de déborder. */
+@Composable
+internal fun FitText(text: String, color: Color, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier) {
+    var scale by remember(text, style) { mutableStateOf(1f) }
+    Text(
+        text, color = color, style = style.copy(fontSize = style.fontSize * scale), maxLines = 1, softWrap = false,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = modifier,
+        onTextLayout = { if (it.didOverflowWidth && scale > 0.6f) scale *= 0.9f },
+    )
 }

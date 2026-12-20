@@ -1,16 +1,28 @@
 package com.tidalwatch.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import com.tidalwatch.R
+import com.tidalwatch.ui.components.TideClock
+import com.tidalwatch.ui.viewmodel.TideUiState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,7 +55,7 @@ import com.tidalwatch.ui.viewmodel.SettingsViewModel
  * (centre et pastilles du bas) et horloge des marées. Flèches pour déplacer, croix pour retirer, « + » pour ajouter.
  */
 @Composable
-fun OrganizeScreen(vm: SettingsViewModel) {
+fun OrganizeScreen(vm: SettingsViewModel, tide: TideUiState?) {
     val c = LocalTidalColors.current
     val s by vm.settings.collectAsStateWithLifecycle()
     val listState = rememberTransformingLazyColumnState()
@@ -63,6 +75,24 @@ fun OrganizeScreen(vm: SettingsViewModel) {
                 item { ListHeader { Text("Personnaliser", color = c.text) } }
 
                 item { SectionLabel("Cadran d'accueil") }
+                // Aperçu en direct du cadran, réduit, mis à jour à chaque changement.
+                if (tide != null) item {
+                    val preview = tide.copy(settings = tide.settings.copy(dialCenter = center.map { it.name }, dialTiles = tiles.map { it.name }, dialRing = s.dialRing))
+                    val w = LocalConfiguration.current.screenWidthDp.dp
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.size(w * 0.62f).clip(CircleShape).background(c.backgroundBottom).border(2.dp, c.accent.copy(alpha = 0.5f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(Modifier.requiredSize(w).graphicsLayer { scaleX = 0.62f; scaleY = 0.62f }) {
+                                if (preview.settings.dialRing) preview.snapshot?.let {
+                                    TideClock(it.previous.type, it.cycleProgress.toFloat(), pmLabel = stringResource(R.string.pm_short), bmLabel = stringResource(R.string.bm_short))
+                                }
+                                Hero(preview, onNavigate = {}, onRetry = {})
+                            }
+                        }
+                    }
+                }
                 item {
                     SwitchButton(
                         checked = s.dialRing, onCheckedChange = { saveDial(ring = it) }, modifier = Modifier.fillMaxWidth(),

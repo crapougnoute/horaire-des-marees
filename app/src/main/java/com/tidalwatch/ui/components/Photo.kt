@@ -152,7 +152,7 @@ fun eventName(e: PhotoEvent): Int = when (e) {
 }
 
 /** Ligne « libellé — valeur » prête à afficher (montre et téléphone). */
-data class PhotoRow(val label: Int, val value: String, val highlight: Boolean = false)
+data class PhotoRow(val label: Int, val value: String, val highlight: Boolean = false, val band: LightBand? = null)
 
 /** Les horaires utiles au photographe, dans l'ordre de la journée. */
 fun photoRows(info: PhotoInfo, port: Port, fmt: TideFormat): List<PhotoRow> {
@@ -162,18 +162,18 @@ fun photoRows(info: PhotoInfo, port: Port, fmt: TideFormat): List<PhotoRow> {
     fun range(a: PhotoEvent, b: PhotoEvent) = "${t(d[a])} → ${t(d[b])}"
     fun withDir(i: Instant?, az: Double?) = if (i == null) "—" else t(i) + (az?.let { " · " + fmt.azimuth(it) } ?: "")
     return listOf(
-        PhotoRow(R.string.row_astro_dawn, t(d[PhotoEvent.ASTRO_DAWN])),
-        PhotoRow(R.string.row_nautical_dawn, t(d[PhotoEvent.NAUTICAL_DAWN])),
-        PhotoRow(R.string.row_blue_morning, range(PhotoEvent.BLUE_MORNING_START, PhotoEvent.GOLDEN_MORNING_START), highlight = true),
-        PhotoRow(R.string.row_golden_morning, range(PhotoEvent.GOLDEN_MORNING_START, PhotoEvent.GOLDEN_MORNING_END), highlight = true),
-        PhotoRow(R.string.row_sunrise, withDir(d[PhotoEvent.SUNRISE], d.sunriseAzimuthDeg)),
-        PhotoRow(R.string.row_noon, t(d.solarNoon) + " · " + fmt.degrees(d.noonAltitudeDeg)),
-        PhotoRow(R.string.row_golden_evening, range(PhotoEvent.GOLDEN_EVENING_START, PhotoEvent.BLUE_EVENING_START), highlight = true),
-        PhotoRow(R.string.row_sunset, withDir(d[PhotoEvent.SUNSET], d.sunsetAzimuthDeg)),
-        PhotoRow(R.string.row_blue_evening, range(PhotoEvent.BLUE_EVENING_START, PhotoEvent.CIVIL_DUSK), highlight = true),
-        PhotoRow(R.string.row_nautical_dusk, t(d[PhotoEvent.NAUTICAL_DUSK])),
-        PhotoRow(R.string.row_astro_dusk, t(d[PhotoEvent.ASTRO_DUSK])),
-        PhotoRow(R.string.row_dark_sky, info.darkSky?.let { "${t(it.start)} → ${t(it.end)}" } ?: "—", highlight = true),
+        PhotoRow(R.string.row_astro_dawn, t(d[PhotoEvent.ASTRO_DAWN]), band = LightBand.ASTRONOMICAL),
+        PhotoRow(R.string.row_nautical_dawn, t(d[PhotoEvent.NAUTICAL_DAWN]), band = LightBand.NAUTICAL),
+        PhotoRow(R.string.row_blue_morning, range(PhotoEvent.BLUE_MORNING_START, PhotoEvent.GOLDEN_MORNING_START), highlight = true, band = LightBand.BLUE),
+        PhotoRow(R.string.row_golden_morning, range(PhotoEvent.GOLDEN_MORNING_START, PhotoEvent.GOLDEN_MORNING_END), highlight = true, band = LightBand.GOLDEN),
+        PhotoRow(R.string.row_sunrise, withDir(d[PhotoEvent.SUNRISE], d.sunriseAzimuthDeg), band = LightBand.DAY),
+        PhotoRow(R.string.row_noon, t(d.solarNoon) + " · " + fmt.degrees(d.noonAltitudeDeg), band = LightBand.DAY),
+        PhotoRow(R.string.row_golden_evening, range(PhotoEvent.GOLDEN_EVENING_START, PhotoEvent.BLUE_EVENING_START), highlight = true, band = LightBand.GOLDEN),
+        PhotoRow(R.string.row_sunset, withDir(d[PhotoEvent.SUNSET], d.sunsetAzimuthDeg), band = LightBand.GOLDEN),
+        PhotoRow(R.string.row_blue_evening, range(PhotoEvent.BLUE_EVENING_START, PhotoEvent.CIVIL_DUSK), highlight = true, band = LightBand.BLUE),
+        PhotoRow(R.string.row_nautical_dusk, t(d[PhotoEvent.NAUTICAL_DUSK]), band = LightBand.NAUTICAL),
+        PhotoRow(R.string.row_astro_dusk, t(d[PhotoEvent.ASTRO_DUSK]), band = LightBand.NIGHT),
+        PhotoRow(R.string.row_dark_sky, info.darkSky?.let { "${t(it.start)} → ${t(it.end)}" } ?: "—", highlight = true, band = LightBand.NIGHT),
     )
 }
 
@@ -262,6 +262,7 @@ fun LightTimeline(
             Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
             val items = listOf(LightBand.DAY, LightBand.GOLDEN, LightBand.BLUE, LightBand.NAUTICAL, LightBand.ASTRONOMICAL, LightBand.NIGHT)
             items.chunked(if (compact) 2 else 3).forEach { row ->
+                Spacer(Modifier.height(2.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     row.forEach { b ->
                         val on = b == current
@@ -269,7 +270,14 @@ fun LightTimeline(
                             Box(Modifier.size(if (compact) 8.dp else 10.dp).background(bandColor(b), CircleShape).border(1.dp, c.textMuted.copy(alpha = 0.5f), CircleShape))
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                stringResource(bandName(b)), fontSize = labelSize, maxLines = 1,
+                                stringResource(
+                                    when (b) {
+                                        LightBand.NAUTICAL -> R.string.band_nautical_short
+                                        LightBand.ASTRONOMICAL -> R.string.band_astronomical_short
+                                        else -> bandName(b)
+                                    },
+                                ),
+                                fontSize = labelSize, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 color = if (on) c.text else c.textMuted, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                             )
                         }
