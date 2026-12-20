@@ -28,8 +28,7 @@ jobs:
       # (comparaison Rust/Kotlin dans les tests de :core), puis bibliothèques Android via le NDK.
       - name: Cœur Rust
         working-directory: rust
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        # cargo-ndk trouve le NDK du runner via ANDROID_NDK_ROOT.
         run: |
           rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
           cargo install cargo-ndk --locked
