@@ -290,6 +290,6 @@ internal fun FitText(text: String, color: Color, style: androidx.compose.ui.text
     Text(
         text, color = color, style = style.copy(fontSize = style.fontSize * scale), maxLines = 1, softWrap = false,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = modifier,
-        onTextLayout = { if (it.didOverflowWidth && scale > 0.6f) scale *= 0.9f },
+        onTextLayout = { if ((it.hasVisualOverflow || it.isLineEllipsized(0)) && scale > 0.6f) scale *= 0.9f },
     )
 }

@@ -119,7 +119,7 @@ internal fun WeatherCard(state: TideUiState, settingsVm: SettingsViewModel) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                StatTile("Vent", "${r.current.windKmh.roundToInt()} km/h" + (r.current.windDirectionDeg?.let { " " + fmt.azimuth(it) } ?: ""),
+                StatTile("Vent", "${r.current.windKmh.roundToInt()} km/h" + (r.current.windDirectionDeg?.let { " " + fmt.azimuth(it).substringAfter(" ") } ?: ""),
                     valueColor = if (r.current.windKmh >= 50) c.alert else c.text)
                 r.current.gustKmh?.let { StatTile("Rafales", "${it.roundToInt()} km/h", valueColor = if (it >= 70) c.alert else c.text) }
                 r.current.humidityPct?.let { StatTile("Humidité", "${it.roundToInt()} %") }
@@ -128,7 +128,7 @@ internal fun WeatherCard(state: TideUiState, settingsVm: SettingsViewModel) {
                 Spacer(Modifier.height(Space.s))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                     m.seaTemperatureC?.let { StatTile("Eau", String.format(Locale.FRANCE, "%.1f°", it)) }
-                    m.waveHeightM?.let { StatTile("Houle", String.format(Locale.FRANCE, "%.1f m", it) + (m.waveDirectionDeg?.let { d -> " " + fmt.azimuth(d) } ?: "")) }
+                    m.waveHeightM?.let { StatTile("Houle", String.format(Locale.FRANCE, "%.1f m", it) + (m.waveDirectionDeg?.let { d -> " " + fmt.azimuth(d).substringAfter(" ") } ?: "")) }
                     m.wavePeriodS?.let { StatTile("Période", "${it.roundToInt()} s") }
                 }
             }
