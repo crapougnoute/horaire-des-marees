@@ -205,11 +205,19 @@ private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -
                 // L'écran rond est étroit en bas : on garde les pastilles qui tiennent sur une ligne (~22 caractères).
                 .let { all -> var used = 0; all.filterIndexed { i, t -> used += t.value.length + 4; i == 0 || used <= 22 } }
             Row(
-                Modifier.clickable { onNavigate(Routes.MOON) }.padding(horizontal = 4.dp, vertical = 2.dp),
+                Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 tiles.forEachIndexed { i, t ->
                     if (i > 0) Spacer(Modifier.width(7.dp))
+                    // Chaque pastille ouvre l'écran qui la détaille.
+                    val route = when (t.info) {
+                        DialInfo.MOON -> Routes.MOON
+                        DialInfo.SUN, DialInfo.LIGHT -> Routes.PHOTO
+                        DialInfo.WEATHER, DialInfo.WIND, DialInfo.SEA -> Routes.WEATHER
+                        else -> Routes.UPCOMING
+                    }
+                    Row(Modifier.clickable { onNavigate(route) }, verticalAlignment = Alignment.CenterVertically) {
                     when (t.info) {
                         DialInfo.MOON -> MoonGlyph(state.moon.elongationDeg, Modifier.size(15.dp), glow = false)
                         DialInfo.WEATHER -> report?.let {
@@ -220,6 +228,7 @@ private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -
                         DialInfo.COEF -> Text("Coef ${t.value}", style = TidalType.caption, color = if (t.alert) c.alert else c.text, maxLines = 1)
                         DialInfo.OTHER_TIDE, DialInfo.SUN -> Text("${t.label} ${t.value}", style = TidalType.caption, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         else -> Text(t.value, style = TidalType.caption, color = if (t.alert) c.alert else c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     }
                 }
             }

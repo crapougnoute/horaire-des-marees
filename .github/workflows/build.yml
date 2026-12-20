@@ -99,7 +99,7 @@ jobs:
           if-no-files-found: ignore
 
       # PR de ce dépôt : les captures d'écran à jour sont déposées dans docs/screenshots/ sur la branche de la PR
-      # (relecture visuelle de l'interface, README à jour à la fusion). [skip ci] : pas de nouveau build pour ce dépôt.
+      # (relecture visuelle de l'interface, README à jour à la fusion). Pas de « skip ci » (il passerait dans le message de fusion et bloquerait la release) : un push fait avec GITHUB_TOKEN ne relance de toute façon pas la CI.
       - name: Captures d'écran dans la PR
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
@@ -113,7 +113,7 @@ jobs:
           git add docs/screenshots
           if git diff --cached --quiet; then echo "Captures inchangées"; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Captures d'écran à jour [skip ci]"
+            commit -q -m "Captures d'écran à jour"
           git push origin "HEAD:$HEAD_REF"
 
       # Chaque version = une NOUVELLE release (v1.N) avec ses notes, tirées de la première section

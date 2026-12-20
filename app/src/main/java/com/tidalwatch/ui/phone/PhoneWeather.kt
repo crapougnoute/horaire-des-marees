@@ -234,7 +234,7 @@ internal fun DialOrganizeCard(vm: SettingsViewModel) {
     fun save(cn: List<DialInfo> = center, tl: List<DialInfo> = tiles, ring: Boolean = s.dialRing) = vm.setDial(cn.map { it.name }, tl.map { it.name }, ring)
     PhoneCard {
         SectionTitle("Cadran d'accueil", R.drawable.ic_tune)
-        Text("Choisis ce que le grand cadran affiche, et dans quel ordre.", color = c.textMuted, style = PhoneType.callout)
+        Text("Choisissez ce que le grand cadran affiche, et dans quel ordre.", color = c.textMuted, style = PhoneType.callout)
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Horloge des marées autour", color = c.text, style = PhoneType.body, modifier = Modifier.weight(1f))
             Switch(s.dialRing, { save(ring = it) }, colors = SwitchDefaults.colors(checkedTrackColor = c.accent, checkedThumbColor = Color.White))

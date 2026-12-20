@@ -55,11 +55,11 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun setWeatherPlace(mode: String, city: String? = null) = edit { setWeatherPlace(mode, city) }
 
     /** Montre : délai d'alerte réglé pas à pas (−/+) parmi [LEAD_STEPS]. */
-    fun stepHighLead(dir: Int) { val v = stepLead(settings.value.alertHighLeadMin, dir); edit(true) { setAlertHighLead(v) } }
-    fun stepLowLead(dir: Int) { val v = stepLead(settings.value.alertLowLeadMin, dir); edit(true) { setAlertLowLead(v) } }
+    fun stepHighLead(dir: Int) = edit(true) { setAlertHighLead(stepLead(current().alertHighLeadMin, dir)) }
+    fun stepLowLead(dir: Int) = edit(true) { setAlertLowLead(stepLead(current().alertLowLeadMin, dir)) }
     /** Montre : heure réglée à ±1 h, en boucle sur 24 h. */
-    fun stepCoefHour(dir: Int) { val v = (settings.value.coefAlertHour + dir).mod(24); edit(true) { setCoefAlertHour(v) } }
-    fun stepDailyHour(dir: Int) { val v = (settings.value.dailyHour + dir).mod(24); edit(true) { setDailyHour(v) } }
+    fun stepCoefHour(dir: Int) = edit(true) { setCoefAlertHour((current().coefAlertHour + dir).mod(24)) }
+    fun stepDailyHour(dir: Int) = edit(true) { setDailyHour((current().dailyHour + dir).mod(24)) }
 
     fun changeCoefThreshold(delta: Int) {
         val next = settings.value.coefThreshold + delta

@@ -98,6 +98,7 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.filledTonalButtonColors(),
                         secondaryLabel = { Text(tide?.port?.name ?: "—") },
+                        icon = { Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(20.dp)) },
                     ) { Text(stringResource(R.string.main_port)) }
                 }
 
@@ -159,11 +160,7 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
                     )
                 }
                 if (s.alertCoef) item {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                        FilledTonalButton(onClick = { vm.changeCoefThreshold(-5) }, modifier = Modifier.size(48.dp)) { Text("−") }
-                        Text("${s.coefThreshold}", style = TidalType.big, color = c.text, textAlign = TextAlign.Center)
-                        FilledTonalButton(onClick = { vm.changeCoefThreshold(5) }, modifier = Modifier.size(48.dp)) { Text("+") }
-                    }
+                    Stepper("Seuil du coefficient", "${s.coefThreshold}") { vm.changeCoefThreshold(it * 5) }
                 }
                 if (s.alertCoef) item { Stepper(stringResource(R.string.alert_hour), stringResource(R.string.hour_value, s.coefAlertHour), vm::stepCoefHour) }
                 item { Toggle(stringResource(R.string.alert_daily), s.alertDaily, { enableAlert(vm::setAlertDaily, it) }) }

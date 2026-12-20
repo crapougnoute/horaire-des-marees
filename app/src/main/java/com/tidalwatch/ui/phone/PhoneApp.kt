@@ -395,7 +395,7 @@ private fun PageList(
             }
             PhonePage.SETTINGS -> {
                 card("port", 0) {
-                    var picking by remember { mutableStateOf(false) }
+                    var picking by rememberSaveable { mutableStateOf(false) }
                     PortSettingsCard(state, onPickPort, onOrganize = { onOrganize(true) }, onPickWeather = { picking = true })
                     if (picking) WeatherPlaceDialog(state, settingsVm) { picking = false }
                 }

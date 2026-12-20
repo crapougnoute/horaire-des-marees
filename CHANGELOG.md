@@ -4,6 +4,15 @@ Chaque version publiée devient une [release GitHub](https://github.com/crapougn
 La section du haut décrit la prochaine version : elle est publiée automatiquement à la fusion dans `main`
 (numéro de version = numéro de build, « 1.N »). Une nouvelle section = une nouvelle release.
 
+## Corrections (20 décembre 2026)
+
+- Montre : chaque pastille du cadran ouvre l'écran qui la détaille (météo, lune, lumière, marées) au lieu d'ouvrir toujours la Lune.
+- Montre : les boutons − / + des alertes ne ratent plus un appui rapide.
+- Montre : le seuil de coefficient se règle avec le même sélecteur que les autres alertes ; icône ajoutée au port principal.
+- Météo : le chargement ne reste plus bloqué si l'on quitte l'écran pendant la mise à jour.
+- Téléphone : la fenêtre « Lieu de la météo » reste ouverte quand on tourne l'écran ; textes harmonisés.
+- Publication : une fusion ne peut plus être bloquée par un message « skip ci » des captures d'écran.
+
 ## Météo Météo-France, cadran personnalisable et thèmes (20 décembre 2026)
 
 **Météo** (sans clé, modèles AROME et ARPEGE de Météo-France via Open-Meteo)
