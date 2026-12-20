@@ -72,7 +72,7 @@ fun dialTile(info: DialInfo, s: TideUiState, weather: WeatherReport?, fmt: TideF
         }
         DialInfo.WEATHER -> weather?.let { DialTile(info, it.current.kind.label, temp(it.current.temperatureC)) }
         DialInfo.WIND -> weather?.let { w ->
-            DialTile(info, "Vent", "${w.current.windKmh.roundToInt()} km/h" + (w.current.windDirectionDeg?.let { " " + fmt.azimuth(it) } ?: ""), alert = w.current.windKmh >= 50)
+            DialTile(info, "Vent", "${w.current.windKmh.roundToInt()} km/h" + (w.current.windDirectionDeg?.let { " " + fmt.azimuth(it).substringAfter(' ') } ?: ""), alert = w.current.windKmh >= 50)
         }
         DialInfo.SEA -> weather?.marine?.let { m ->
             val parts = listOfNotNull(m.seaTemperatureC?.let(::temp), m.waveHeightM?.let { String.format(Locale.FRANCE, "%.1f m", it) })

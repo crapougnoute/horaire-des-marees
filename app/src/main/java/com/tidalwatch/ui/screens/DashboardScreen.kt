@@ -202,6 +202,8 @@ private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -
             // En bas : pastilles choisies (3 au plus sur la montre).
             val tiles = chosen(state.settings.dialTiles, DialInfo.TILES, DialInfo.DEFAULT_TILES)
                 .mapNotNull { dialTile(it, state, report, fmt) }.take(3)
+                // L'écran rond est étroit en bas : on garde les pastilles qui tiennent sur une ligne (~22 caractères).
+                .let { all -> var used = 0; all.filterIndexed { i, t -> used += t.value.length + 4; i == 0 || used <= 22 } }
             Row(
                 Modifier.clickable { onNavigate(Routes.MOON) }.padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
