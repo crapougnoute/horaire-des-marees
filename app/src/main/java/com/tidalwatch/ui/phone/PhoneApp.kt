@@ -365,7 +365,7 @@ private fun PageList(
                     onChange = { order, h -> settingsVm.setHomeLayout(order.map(HomeBlock::name), h.map(HomeBlock::name).toSet()) },
                 )
             }
-            card("dial", 1) { DialOrganizeCard(settingsVm) }
+            card("dial", 1) { DialOrganizeCard(state, settingsVm) }
             return@LazyColumn
         }
         when (page) {
@@ -395,7 +395,7 @@ private fun PageList(
             }
             PhonePage.SETTINGS -> {
                 card("port", 0) {
-                    var picking by remember { mutableStateOf(false) }
+                    var picking by rememberSaveable { mutableStateOf(false) }
                     PortSettingsCard(state, onPickPort, onOrganize = { onOrganize(true) }, onPickWeather = { picking = true })
                     if (picking) WeatherPlaceDialog(state, settingsVm) { picking = false }
                 }
@@ -558,7 +558,8 @@ private fun Header(title: Int, state: TideUiState?, onPickPort: () -> Unit, onBa
             if (state != null) {
                 Text(fmt.dayLong(state.now, state.port.timeZone).uppercase(), color = c.textMuted, style = PhoneType.overline, maxLines = 1)
             }
-            RollingText(stringResource(title), c.text, PhoneType.largeTitle.fontSize, FontWeight.Bold, Modifier.semantics { heading() })
+            // Une seule ligne : un titre long rétrécit au lieu de passer sur deux lignes et chevaucher le contenu.
+            FitText(stringResource(title), c.text, PhoneType.largeTitle.copy(fontWeight = FontWeight.Bold), Modifier.semantics { heading() })
         }
         Row(
             Modifier.padding(bottom = 2.dp).heightIn(min = 40.dp).widthIn(max = 170.dp)
@@ -625,7 +626,7 @@ private fun PhotoDayCard(state: TideUiState) {
         DayNavigator(state.today, offset, zone) { offset = it }
         LightTimelineWithHours(state, day, now = if (offset == 0) state.now else null)
         Spacer(Modifier.height(10.dp))
-        photoRows(info, port, fmt).forEach { InfoLine(stringResource(it.label), it.value, highlight = it.highlight) }
+        photoRows(info, port, fmt).forEach { InfoLine(stringResource(it.label), it.value, highlight = it.highlight, dot = it.band?.let(::bandColor)) }
         if (offset == 0) {
             HorizontalDivider(Modifier.padding(vertical = 10.dp), color = c.grid)
             Text(stringResource(R.string.photo_sun_position, fmt.degrees(sun.altitudeDeg), fmt.azimuth(sun.azimuthDeg)), color = c.text, fontSize = 15.sp)
@@ -642,7 +643,7 @@ private fun LightTimelineWithHours(state: TideUiState, day: LocalDate, now: Inst
 }
 
 @Composable
-private fun HeroCard(state: TideUiState) {
+internal fun HeroCard(state: TideUiState) {
     val c = LocalTidalColors.current
     val fmt = remember { TideFormat() }
     val zone = state.port.timeZone
@@ -690,8 +691,10 @@ private fun HeroCard(state: TideUiState) {
         }
         // Pastilles choisies dans « Organiser l'accueil » (coefficient, lune, marée suivante… par défaut).
         val tiles = chosen(state.settings.dialTiles, DialInfo.TILES, DialInfo.DEFAULT_TILES).mapNotNull { dialTile(it, state, report, fmt) }
-        if (tiles.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            tiles.take(DialInfo.MAX_TILES).forEach { t ->
+        // 4 pastilles : deux lignes de deux, pour que rien ne soit coupé.
+        val shown = tiles.take(DialInfo.MAX_TILES)
+        shown.chunked(if (shown.size > 3) 2 else 3).forEach { line -> Row(Modifier.fillMaxWidth().padding(top = Space.s), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            line.forEach { t ->
                 when (t.info) {
                     DialInfo.MOON -> StatTile(stringResource(R.string.moon_short), t.value, leading = {
                         MoonGlyph(state.moon.elongationDeg, Modifier.size(18.dp), glow = false)
@@ -704,7 +707,7 @@ private fun HeroCard(state: TideUiState) {
                     else -> StatTile(t.label, t.value, valueColor = if (t.alert) c.alert else c.text)
                 }
             }
-        }
+        } }
     }
 }
 

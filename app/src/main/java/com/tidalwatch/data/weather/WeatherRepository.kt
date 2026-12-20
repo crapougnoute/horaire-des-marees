@@ -51,11 +51,15 @@ object WeatherRepository {
     internal fun showForPreview(report: WeatherReport?) { _state.value = WeatherState(report) }
 
     fun init(context: Context) {
-        val p = context.getSharedPreferences("weather", Context.MODE_PRIVATE)
-        prefs = p
+        prefs = context.getSharedPreferences("weather", Context.MODE_PRIVATE)
+    }
+
+    /** Dernier relevé gardé hors ligne (à appeler hors du thread principal). Ne remplace jamais un relevé plus récent. */
+    fun loadCache() {
+        val p = prefs ?: return
         val json = p.getString("forecast", null) ?: return
-        val report = OpenMeteo.parseForecast(json, p.getString("place", "") ?: "", Instant.ofEpochMilli(p.getLong("at", 0)))
-        _state.value = WeatherState(report?.copy(marine = p.getString("marine", null)?.let(OpenMeteo::parseMarine)))
+        val report = OpenMeteo.parseForecast(json, p.getString("place", "") ?: "", Instant.ofEpochMilli(p.getLong("at", 0))) ?: return
+        _state.compareAndSet(WeatherState(), WeatherState(report.copy(marine = p.getString("marine", null)?.let(OpenMeteo::parseMarine))))
     }
 
     /** Ville au format enregistré dans les réglages : « nom|latitude|longitude ». */
@@ -73,7 +77,8 @@ object WeatherRepository {
         if (fresh && !force) return@withLock
         _state.value = _state.value.copy(loading = true, failed = false)
         val now = Instant.now()
-        val result = withContext(Dispatchers.IO) {
+        // Écran quitté pendant le téléchargement (annulation) : on n'affiche pas « chargement » indéfiniment.
+        val result = try { withContext(Dispatchers.IO) {
             try {
                 val json = download(OpenMeteo.forecastUrl(lat, lon))
                 // La mer est facultative (lieu loin des côtes, service indisponible) : l'échec n'empêche pas la météo.
@@ -84,6 +89,9 @@ object WeatherRepository {
             } catch (e: Exception) {
                 null
             }
+        } } catch (e: CancellationException) {
+            _state.value = _state.value.copy(loading = false)
+            throw e
         }
         val report = result?.third
         if (result == null || report == null) {

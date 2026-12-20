@@ -4,6 +4,21 @@ Chaque version publiée devient une [release GitHub](https://github.com/crapougn
 La section du haut décrit la prochaine version : elle est publiée automatiquement à la fusion dans `main`
 (numéro de version = numéro de build, « 1.N »). Une nouvelle section = une nouvelle release.
 
+## Interface plus claire, corrections et catalogue en Rust (20 décembre 2026)
+
+- Personnaliser le cadran : aperçu en direct du cadran (téléphone et montre), infos à glisser pour les déplacer, ajout d'un appui.
+- Plus aucun texte coupé : titres sur une ligne, pastilles du cadran sur deux lignes quand il y en a quatre, textes qui s'ajustent à leur case.
+- Thèmes rangés en grille régulière, avec des noms courts.
+- Lumière : légende lisible (crépuscules nautique et astronomique distincts) et pastille de couleur devant chaque horaire, comme sur la frise.
+- Montre : chaque pastille du cadran ouvre l'écran qui la détaille (météo, lune, lumière, marées) au lieu d'ouvrir toujours la Lune.
+- Montre : les boutons − / + des alertes ne ratent plus un appui rapide.
+- Montre : le seuil de coefficient se règle avec le même sélecteur que les autres alertes ; icône ajoutée au port principal.
+- Météo : le chargement ne reste plus bloqué si l'on quitte l'écran pendant la mise à jour.
+- Téléphone : la fenêtre « Lieu de la météo » reste ouverte quand on tourne l'écran ; textes harmonisés.
+- Rust : le catalogue des 2 200 ports du monde est lu et cherché par le cœur Rust (ouverture de la recherche environ 3 fois plus rapide, chaque recherche 5 fois plus rapide, port le plus proche 6 fois plus rapide).
+- Démarrage plus rapide : planification des tâches et lecture de la météo en cache sortis du premier écran ; plus de flash dans le mauvais thème à l'ouverture.
+- Publication : une fusion ne peut plus être bloquée par un message « skip ci » des captures d'écran.
+
 ## Météo Météo-France, cadran personnalisable et thèmes (20 décembre 2026)
 
 **Météo** (sans clé, modèles AROME et ARPEGE de Météo-France via Open-Meteo)

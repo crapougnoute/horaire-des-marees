@@ -48,8 +48,6 @@ object PortCatalog {
     /** Ports ci-dessus + marégraphes du monde entier (TICON-3), chargés au premier besoin. */
     val all: List<Port> by lazy { ports + WorldStations.entries.values.map { it.port } }
 
-    private val byId by lazy { all.associateBy { it.id } }
-
     // Ports principaux sans charger les 2 200 marégraphes du monde : le premier écran s'affiche sans attendre.
     private val mainById = ports.associateBy { it.id }
 
@@ -57,13 +55,13 @@ object PortCatalog {
     /** Le coefficient de marée français est défini à partir de la marée à Brest. */
     const val COEFFICIENT_REFERENCE_ID = "brest"
 
-    fun byId(id: String?): Port? = id?.let { mainById[it] ?: byId[it] }
+    fun byId(id: String?): Port? = id?.let { mainById[it] ?: WorldStations.entry(it)?.port }
 
     fun require(id: String): Port = byId(id) ?: error("Port inconnu : $id")
 
-    private val searchText by lazy {
-        all.associate { p -> p.id to (listOf(p.name, p.zone, p.referenceStation) + p.aliases).map(::normalize) }
-    }
+    private fun searchFields(p: Port) = (listOf(p.name, p.zone, p.referenceStation) + p.aliases).map(::normalize)
+    private val searchText by lazy { all.associate { p -> p.id to searchFields(p) } }
+    private val mainSearchText by lazy { ports.associate { p -> p.id to searchFields(p) } }
 
     /**
      * Recherche insensible à la casse et aux accents, sur le nom, la zone (ou le pays) et les alias,
@@ -73,16 +71,29 @@ object PortCatalog {
     fun search(query: String, limit: Int = 80): List<Port> {
         val q = normalize(query)
         if (q.isBlank()) return ports
+        // Monde entier cherché par Rust ; même ordre que le repli : noms commençant par la recherche d'abord,
+        // ports principaux avant les marégraphes du monde.
+        WorldStations.search(query, limit)?.let { world ->
+            val main = ports.filter { p -> mainSearchText.getValue(p.id).any { it.contains(q) } }
+                .map { it to normalize(it.name).startsWith(q) }
+            val (first, rest) = (main + world).partition { it.second }
+            return (first + rest).map { it.first }.take(limit)
+        }
         return all.filter { p -> searchText.getValue(p.id).any { it.contains(q) } }
             .sortedBy { if (normalize(it.name).startsWith(q)) 0 else 1 }
             .take(limit)
     }
 
     /** Port (avec données) le plus proche d'une position GPS, partout dans le monde, avec sa distance en km. */
-    fun nearest(latitude: Double, longitude: Double): Pair<Port, Double> =
-        all.filter { it.dataAvailable }
+    fun nearest(latitude: Double, longitude: Double): Pair<Port, Double> {
+        WorldStations.nearest(latitude, longitude)?.let { world ->
+            val main = ports.filter { it.dataAvailable }.map { it to distanceKm(latitude, longitude, it.latitude, it.longitude) }
+            return (main + world).minBy { it.second }
+        }
+        return all.filter { it.dataAvailable }
             .map { it to distanceKm(latitude, longitude, it.latitude, it.longitude) }
             .minBy { it.second }
+    }
 
     private val MARKS = Regex("\\p{M}+")
     private val NON_ALNUM = Regex("[^a-z0-9]+")

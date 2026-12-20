@@ -5,9 +5,25 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +36,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -104,7 +119,7 @@ internal fun WeatherCard(state: TideUiState, settingsVm: SettingsViewModel) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                StatTile("Vent", "${r.current.windKmh.roundToInt()} km/h" + (r.current.windDirectionDeg?.let { " " + fmt.azimuth(it) } ?: ""),
+                StatTile("Vent" + (r.current.windDirectionDeg?.let { " " + fmt.azimuth(it).substringAfter(" ") } ?: ""), "${r.current.windKmh.roundToInt()} km/h",
                     valueColor = if (r.current.windKmh >= 50) c.alert else c.text)
                 r.current.gustKmh?.let { StatTile("Rafales", "${it.roundToInt()} km/h", valueColor = if (it >= 70) c.alert else c.text) }
                 r.current.humidityPct?.let { StatTile("Humidité", "${it.roundToInt()} %") }
@@ -113,7 +128,7 @@ internal fun WeatherCard(state: TideUiState, settingsVm: SettingsViewModel) {
                 Spacer(Modifier.height(Space.s))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                     m.seaTemperatureC?.let { StatTile("Eau", String.format(Locale.FRANCE, "%.1f°", it)) }
-                    m.waveHeightM?.let { StatTile("Houle", String.format(Locale.FRANCE, "%.1f m", it) + (m.waveDirectionDeg?.let { d -> " " + fmt.azimuth(d) } ?: "")) }
+                    m.waveHeightM?.let { StatTile("Houle", String.format(Locale.FRANCE, "%.1f m", it) + (m.waveDirectionDeg?.let { d -> " " + fmt.azimuth(d).substringAfter(" ") } ?: "")) }
                     m.wavePeriodS?.let { StatTile("Période", "${it.roundToInt()} s") }
                 }
             }
@@ -224,9 +239,13 @@ private fun PlaceLine(title: String, subtitle: String?, selected: Boolean, onCli
     }
 }
 
-/** Personnalisation du cadran d'accueil (téléphone) : horloge, infos du centre, pastilles du bas. */
+/**
+ * Personnalisation du cadran d'accueil (téléphone) : aperçu en direct en haut, infos glissées pour
+ * les réordonner, ajoutées ou retirées d'un appui.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DialOrganizeCard(vm: SettingsViewModel) {
+internal fun DialOrganizeCard(state: TideUiState?, vm: SettingsViewModel) {
     val c = LocalTidalColors.current
     val s by vm.settings.collectAsStateWithLifecycle()
     val center = chosen(s.dialCenter, DialInfo.CENTER, DialInfo.DEFAULT_CENTER)
@@ -234,66 +253,124 @@ internal fun DialOrganizeCard(vm: SettingsViewModel) {
     fun save(cn: List<DialInfo> = center, tl: List<DialInfo> = tiles, ring: Boolean = s.dialRing) = vm.setDial(cn.map { it.name }, tl.map { it.name }, ring)
     PhoneCard {
         SectionTitle("Cadran d'accueil", R.drawable.ic_tune)
-        Text("Choisis ce que le grand cadran affiche, et dans quel ordre.", color = c.textMuted, style = PhoneType.callout)
+        Text("Aperçu en direct. Glissez une info pour la déplacer, touchez ✕ pour la retirer ou + pour l'ajouter.", color = c.textMuted, style = PhoneType.callout)
+        // Aperçu : le vrai cadran, mis à jour à chaque changement.
+        if (state != null) Box(Modifier.fillMaxWidth().padding(vertical = Space.s)) {
+            HeroCard(state.copy(settings = state.settings.copy(dialCenter = center.map { it.name }, dialTiles = tiles.map { it.name }, dialRing = s.dialRing)))
+        }
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Horloge des marées autour", color = c.text, style = PhoneType.body, modifier = Modifier.weight(1f))
             Switch(s.dialRing, { save(ring = it) }, colors = SwitchDefaults.colors(checkedTrackColor = c.accent, checkedThumbColor = Color.White))
         }
         Spacer(Modifier.height(Space.s))
         Text("AU CENTRE", color = c.accent, style = PhoneType.overline)
-        EditableRows(center, DialInfo.CENTER, max = 5) { save(cn = it) }
+        DragRows(center, canRemove = center.size > 1) { save(cn = it) }
+        AddChips(DialInfo.CENTER.filter { it !in center }, enabled = center.size < 5) { save(cn = center + it) }
         Spacer(Modifier.height(Space.m))
-        Text("PASTILLES DU BAS (4 au plus)", color = c.accent, style = PhoneType.overline)
-        EditableRows(tiles, DialInfo.TILES, max = DialInfo.MAX_TILES) { save(tl = it) }
+        Text("PASTILLES DU BAS · ${tiles.size}/${DialInfo.MAX_TILES}", color = c.accent, style = PhoneType.overline)
+        DragRows(tiles, canRemove = tiles.size > 1) { save(tl = it) }
+        AddChips(DialInfo.TILES.filter { it !in tiles }, enabled = tiles.size < DialInfo.MAX_TILES) { save(tl = tiles + it) }
         TextButton(onClick = { save(DialInfo.DEFAULT_CENTER, DialInfo.DEFAULT_TILES, true) }) {
             Text("Cadran par défaut", color = c.textMuted)
         }
     }
 }
 
+/** Lignes réordonnables au doigt (poignée ou appui long), enregistrées au lâcher. */
 @Composable
-private fun EditableRows(visible: List<DialInfo>, all: List<DialInfo>, max: Int, onChange: (List<DialInfo>) -> Unit) {
+private fun DragRows(items: List<DialInfo>, canRemove: Boolean, onChange: (List<DialInfo>) -> Unit) {
     val c = LocalTidalColors.current
-    visible.forEachIndexed { i, e ->
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(e.label, color = c.text, style = PhoneType.bodyStrong, modifier = Modifier.weight(1f))
-            IconButton(onClick = { onChange(visible.toMutableList().apply { add(i - 1, removeAt(i)) }) }, enabled = i > 0) {
-                Icon(painterResource(R.drawable.ic_arrow_up), "Monter ${e.label}", tint = if (i > 0) c.textMuted else c.textMuted.copy(alpha = 0.3f))
+    val haptic = LocalHapticFeedback.current
+    var order by remember(items) { mutableStateOf(items) }
+    var dragged by remember { mutableStateOf<DialInfo?>(null) }
+    var dragY by remember { mutableFloatStateOf(0f) }
+    val rowPx = with(LocalDensity.current) { 52.dp.toPx() }
+    order.forEach { e ->
+        key(e) {
+            val isDragged = e == dragged
+            fun dragOn(longPress: Boolean) = Modifier.pointerInput(e, longPress) {
+                val start: (Offset) -> Unit = { dragged = e; dragY = 0f; haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+                val end: () -> Unit = { dragged = null; dragY = 0f; if (order != items) onChange(order) }
+                val onDrag: (PointerInputChange, Offset) -> Unit = { change, amount ->
+                    change.consume()
+                    dragY += amount.y
+                    val from = order.indexOf(e)
+                    val to = (from + (dragY / rowPx).roundToInt()).coerceIn(0, order.lastIndex)
+                    if (to != from) {
+                        order = order.toMutableList().apply { add(to, removeAt(from)) }
+                        dragY -= (to - from) * rowPx
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                }
+                if (longPress) detectDragGesturesAfterLongPress(onDragStart = start, onDragEnd = end, onDragCancel = end, onDrag = onDrag)
+                else detectDragGestures(onDragStart = start, onDragEnd = end, onDragCancel = end, onDrag = onDrag)
             }
-            IconButton(onClick = { onChange(visible.toMutableList().apply { add(i + 1, removeAt(i)) }) }, enabled = i < visible.lastIndex) {
-                Icon(painterResource(R.drawable.ic_arrow_down), "Descendre ${e.label}", tint = if (i < visible.lastIndex) c.textMuted else c.textMuted.copy(alpha = 0.3f))
+            Row(
+                Modifier.fillMaxWidth().height(52.dp)
+                    .zIndex(if (isDragged) 1f else 0f)
+                    .graphicsLayer { translationY = if (isDragged) dragY else 0f }
+                    .background(if (isDragged) c.surfaceHigh else Color.Transparent, RoundedCornerShape(Radius.control))
+                    .then(dragOn(longPress = true)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(R.drawable.ic_drag), "Déplacer ${e.label}", Modifier.padding(horizontal = Space.s).size(24.dp).then(dragOn(longPress = false)), tint = if (isDragged) c.accent else c.textMuted)
+                Text(e.label, color = c.text, style = PhoneType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (canRemove) IconButton(onClick = { onChange(order - e) }) {
+                    Icon(painterResource(R.drawable.ic_close), "Retirer ${e.label}", tint = c.alert)
+                }
             }
-            IconButton(onClick = { onChange(visible - e) }, enabled = visible.size > 1) {
-                Icon(painterResource(R.drawable.ic_close), "Retirer ${e.label}", tint = c.alert)
-            }
-        }
-    }
-    if (visible.size < max) all.filter { it !in visible }.forEach { e ->
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(Radius.control)).clickable { onChange(visible + e) }.padding(start = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(e.label, color = c.textMuted, style = PhoneType.body, modifier = Modifier.weight(1f))
-            Icon(painterResource(R.drawable.ic_add), "Ajouter ${e.label}", Modifier.padding(Space.m), tint = c.accent)
         }
     }
 }
 
-/** Choix du thème de couleurs : pastilles touchables. */
+/** Infos disponibles, en pastilles « + » touchables (désactivées quand la zone est pleine). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AddChips(available: List<DialInfo>, enabled: Boolean, onAdd: (DialInfo) -> Unit) {
+    val c = LocalTidalColors.current
+    if (available.isEmpty()) return
+    FlowRow(Modifier.fillMaxWidth().padding(top = Space.xs), horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        available.forEach { e ->
+            Row(
+                Modifier.clip(RoundedCornerShape(Radius.pill))
+                    .border(1.dp, c.accent.copy(alpha = if (enabled) 0.6f else 0.2f), RoundedCornerShape(Radius.pill))
+                    .clickable(enabled = enabled) { onAdd(e) }
+                    .padding(horizontal = Space.m, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(R.drawable.ic_add), null, Modifier.size(16.dp), tint = if (enabled) c.accent else c.textMuted.copy(alpha = 0.4f))
+                Spacer(Modifier.width(4.dp))
+                Text(e.label, color = if (enabled) c.text else c.textMuted.copy(alpha = 0.5f), style = PhoneType.caption, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Choix du thème de couleurs : grille régulière de 4 colonnes, nom centré sous chaque pastille. */
 @Composable
 internal fun ThemePicker(selected: AppTheme, onSelect: (AppTheme) -> Unit) {
     val c = LocalTidalColors.current
     Text("Thème de couleurs", color = c.text, style = PhoneType.body, modifier = Modifier.padding(top = Space.s))
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = Space.s), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-        AppTheme.entries.forEach { t ->
-            Column(Modifier.clip(RoundedCornerShape(Radius.control)).clickable { onSelect(t) }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    Modifier.size(40.dp).background(t.colors(true).backgroundBottom, CircleShape)
-                        .border(if (t == selected) 3.dp else 1.dp, if (t == selected) c.accent else c.textMuted.copy(alpha = 0.5f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { Box(Modifier.size(18.dp).background(t.swatch, CircleShape)) }
-                Text(t.label, color = if (t == selected) c.text else c.textMuted, style = PhoneType.caption, maxLines = 1)
+    AppTheme.entries.chunked(4).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(top = Space.s)) {
+            row.forEach { t ->
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(Radius.control)).clickable { onSelect(t) }.padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier.size(44.dp).background(t.colors(true).backgroundBottom, CircleShape)
+                            .border(if (t == selected) 3.dp else 1.dp, if (t == selected) c.accent else c.textMuted.copy(alpha = 0.5f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { Box(Modifier.size(18.dp).background(t.swatch, CircleShape)) }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        t.label, color = if (t == selected) c.text else c.textMuted, style = PhoneType.caption, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, fontWeight = if (t == selected) FontWeight.SemiBold else null,
+                    )
+                }
             }
+            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }

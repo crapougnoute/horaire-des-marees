@@ -2,10 +2,12 @@
 //! (objet Kotlin com.tidalwatch.core.rust.RustCore).
 
 pub mod astro;
+pub mod catalog;
 pub mod predictor;
 
 use jni::objects::{JClass, JDoubleArray, JObjectArray, JString};
-use jni::sys::{jboolean, jdouble, jdoubleArray, jlong, jlongArray};
+use jni::objects::{JByteArray, JObject};
+use jni::sys::{jboolean, jdouble, jdoubleArray, jint, jlong, jlongArray, jobjectArray, jstring};
 use jni::JNIEnv;
 use predictor::{Constituent, Predictor};
 
@@ -88,4 +90,68 @@ pub extern "system" fn Java_com_tidalwatch_core_rust_RustCore_darkSky(
         Ok(out.into_raw())
     });
     r.unwrap_or(std::ptr::null_mut())
+}
+
+fn strings(env: &mut JNIEnv, v: &[String]) -> jni::errors::Result<jobjectArray> {
+    let out = env.new_object_array(v.len() as i32, "java/lang/String", JObject::null())?;
+    for (i, s) in v.iter().enumerate() {
+        let js = env.new_string(s)?;
+        env.set_object_array_element(&out, i as i32, js)?;
+    }
+    Ok(out.into_raw())
+}
+
+/// Analyse le catalogue (texte UTF-8) ; renvoie [en-tête des constantes, codes pays…], ou null.
+#[no_mangle]
+pub extern "system" fn Java_com_tidalwatch_core_rust_RustCore_catalogLoad<'l>(mut env: JNIEnv<'l>, _c: JClass<'l>, text: JByteArray<'l>) -> jobjectArray {
+    let r = env.convert_byte_array(&text).and_then(|bytes| {
+        let c = catalog::Catalog::parse(&String::from_utf8_lossy(&bytes));
+        let mut out = vec![c.header().to_string()];
+        out.extend(c.countries());
+        catalog::install(c);
+        strings(&mut env, &out)
+    });
+    r.unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_tidalwatch_core_rust_RustCore_catalogCountries<'l>(
+    mut env: JNIEnv<'l>, _c: JClass<'l>, codes: JObjectArray<'l>, names: JObjectArray<'l>,
+) {
+    let read = |env: &mut JNIEnv<'l>, a: &JObjectArray<'l>| -> jni::errors::Result<Vec<String>> {
+        let n = env.get_array_length(a)?;
+        (0..n).map(|i| { let o = env.get_object_array_element(a, i)?; Ok(env.get_string(&JString::from(o))?.into()) }).collect()
+    };
+    if let (Ok(c), Ok(n)) = (read(&mut env, &codes), read(&mut env, &names)) {
+        let map = c.into_iter().zip(n).collect();
+        catalog::with_mut(|cat| cat.set_countries(&map));
+    }
+}
+
+/// Ids trouvés, préfixés de « 1 » si le nom commence par la recherche, sinon « 0 » ; null sans catalogue.
+#[no_mangle]
+pub extern "system" fn Java_com_tidalwatch_core_rust_RustCore_catalogSearch<'l>(
+    mut env: JNIEnv<'l>, _c: JClass<'l>, query: JString<'l>, limit: jint,
+) -> jobjectArray {
+    let Ok(q) = env.get_string(&query).map(String::from) else { return std::ptr::null_mut() };
+    let Some(found) = catalog::with(|c| c.search(&q, limit.max(0) as usize)) else { return std::ptr::null_mut() };
+    let v: Vec<String> = found.into_iter().map(|(id, p)| format!("{}{}", if p { '1' } else { '0' }, id)).collect();
+    strings(&mut env, &v).unwrap_or(std::ptr::null_mut())
+}
+
+/// « id\tdistance_km » de la station la plus proche, ou null.
+#[no_mangle]
+pub extern "system" fn Java_com_tidalwatch_core_rust_RustCore_catalogNearest<'l>(
+    env: JNIEnv<'l>, _c: JClass<'l>, lat: jdouble, lon: jdouble,
+) -> jstring {
+    let Some(Some(s)) = catalog::with(|c| c.nearest(lat, lon).map(|(id, d)| format!("{id}\t{d}"))) else { return std::ptr::null_mut() };
+    env.new_string(s).map(|j| j.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+/// Ligne brute d'une station (analysée par Kotlin à la demande), ou null.
+#[no_mangle]
+pub extern "system" fn Java_com_tidalwatch_core_rust_RustCore_catalogLine<'l>(mut env: JNIEnv<'l>, _c: JClass<'l>, id: JString<'l>) -> jstring {
+    let Ok(id) = env.get_string(&id).map(String::from) else { return std::ptr::null_mut() };
+    let Some(Some(line)) = catalog::with(|c| c.line(&id).map(str::to_string)) else { return std::ptr::null_mut() };
+    env.new_string(line).map(|j| j.into_raw()).unwrap_or(std::ptr::null_mut())
 }

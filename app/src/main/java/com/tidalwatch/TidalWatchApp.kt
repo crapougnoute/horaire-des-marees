@@ -31,9 +31,13 @@ open class TidalWatchApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         NotificationChannels.create(this)
-        SyncScheduler.schedule(this)
         OnlineAstro.init(this)
         com.tidalwatch.data.weather.WeatherRepository.init(this)
+        // Hors du thread principal : WorkManager (base SQLite) et lecture de la météo en cache retardaient le premier écran.
+        appScope.launch {
+            SyncScheduler.schedule(this@TidalWatchApp)
+            com.tidalwatch.data.weather.WeatherRepository.loadCache()
+        }
         // Retour du réseau : on resynchronise lever / coucher en ligne (au plus toutes les 6 h).
         runCatching {
             getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {

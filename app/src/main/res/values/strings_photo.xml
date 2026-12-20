@@ -21,6 +21,9 @@
     <string name="band_nautical">Crépuscule nautique</string>
     <string name="band_astronomical">Crépuscule astronomique</string>
     <string name="band_night">Nuit noire</string>
+    <!-- Légende du graphique : noms courts pour tenir sur une ligne. -->
+    <string name="band_nautical_short">Crép. nautique</string>
+    <string name="band_astronomical_short">Crép. astro.</string>
 
     <string name="event_astro_dawn">Fin de la nuit noire</string>
     <string name="event_nautical_dawn">Aube nautique</string>
