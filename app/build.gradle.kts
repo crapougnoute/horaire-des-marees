@@ -62,6 +62,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Cœur de calcul Rust (rust/), compilé par cargo-ndk dans la CI ; absent = calcul Kotlin équivalent.
+    sourceSets["main"].jniLibs.srcDir(rootProject.file("rust/target/jniLibs"))
+
     buildFeatures {
         compose = true
         buildConfig = true

@@ -1,0 +1,6 @@
+# Pages mémoire de 16 Ko (obligatoire sur les appareils Android 15+ qui les utilisent).
+[target.aarch64-linux-android]
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
+
+[target.x86_64-linux-android]
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]

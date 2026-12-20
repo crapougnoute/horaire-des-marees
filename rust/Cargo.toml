@@ -1,0 +1,19 @@
+[package]
+name = "marees"
+version = "0.1.0"
+edition = "2021"
+description = "Cœur de calcul des marées (prédiction harmonique), appelé par l'application Android via JNI."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = { version = "0.21", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

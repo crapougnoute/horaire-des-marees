@@ -1,5 +1,6 @@
 package com.tidalwatch.core.astro
 
+import com.tidalwatch.core.rust.RustCore
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.cos
@@ -94,6 +95,7 @@ object MoonCalculator {
 
     /** Prochain instant (après [from]) où l'élongation vaut [targetDeg]. */
     fun nextPhaseTime(from: Instant, targetDeg: Double): Instant {
+        if (RustCore.enabled) return Instant.ofEpochMilli(RustCore.nextPhaseTime(from.toEpochMilli(), targetDeg))
         fun diff(t: Instant): Double = norm(elongation(t) - targetDeg + 180.0) - 180.0 // -180..180
         // L'élongation croît d'environ 12,19°/jour : estimation puis bissection.
         val current = elongation(from)
