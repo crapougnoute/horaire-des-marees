@@ -43,20 +43,23 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun setAlertDaily(v: Boolean) = edit(true) { setAlertDaily(v) }
     fun setQuietNight(v: Boolean) = edit(true) { setQuietNight(v) }
 
-    /** Délais proposés, en boucle : à l'heure, 15 min, 30 min, 1 h, 2 h avant. */
-    // Valeur calculée hors du bloc : dans edit {}, « settings » désigne le Flow du dépôt.
-    fun cycleHighLead() { val v = nextLead(settings.value.alertHighLeadMin); edit(true) { setAlertHighLead(v) } }
-    fun cycleLowLead() { val v = nextLead(settings.value.alertLowLeadMin); edit(true) { setAlertLowLead(v) } }
-
-    /** Heures proposées pour l'alerte coefficient et le résumé du jour. */
-    fun cycleCoefHour() { val v = nextHour(settings.value.coefAlertHour); edit(true) { setCoefAlertHour(v) } }
-    fun cycleDailyHour() { val v = nextHour(settings.value.dailyHour); edit(true) { setDailyHour(v) } }
-
     /** Valeurs choisies librement dans la fenêtre de réglage (téléphone). */
     fun setHighLead(min: Int) = edit(true) { setAlertHighLead(min.coerceIn(0, MAX_LEAD)) }
     fun setLowLead(min: Int) = edit(true) { setAlertLowLead(min.coerceIn(0, MAX_LEAD)) }
     fun setCoefHour(h: Int) = edit(true) { setCoefAlertHour(h) }
     fun setDailyHour(h: Int) = edit(true) { setDailyHour(h) }
+
+    fun setTheme(name: String) = edit { setTheme(name) }
+    fun setDial(center: List<String>, tiles: List<String>, ring: Boolean) = edit { setDial(center, tiles, ring) }
+    fun setWatchMenu(ids: List<String>) = edit { setWatchMenu(ids) }
+    fun setWeatherPlace(mode: String, city: String? = null) = edit { setWeatherPlace(mode, city) }
+
+    /** Montre : délai d'alerte réglé pas à pas (−/+) parmi [LEAD_STEPS]. */
+    fun stepHighLead(dir: Int) { val v = stepLead(settings.value.alertHighLeadMin, dir); edit(true) { setAlertHighLead(v) } }
+    fun stepLowLead(dir: Int) { val v = stepLead(settings.value.alertLowLeadMin, dir); edit(true) { setAlertLowLead(v) } }
+    /** Montre : heure réglée à ±1 h, en boucle sur 24 h. */
+    fun stepCoefHour(dir: Int) { val v = (settings.value.coefAlertHour + dir).mod(24); edit(true) { setCoefAlertHour(v) } }
+    fun stepDailyHour(dir: Int) { val v = (settings.value.dailyHour + dir).mod(24); edit(true) { setDailyHour(v) } }
 
     fun changeCoefThreshold(delta: Int) {
         val next = settings.value.coefThreshold + delta
@@ -64,10 +67,15 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     companion object {
+        /** Raccourcis proposés dans la fenêtre de réglage du téléphone. */
         val LEADS = listOf(0, 15, 30, 60, 120)
         const val MAX_LEAD = 360
         val HOURS = listOf(6, 7, 8, 9, 12, 18, 20)
-        fun nextLead(cur: Int) = LEADS.firstOrNull { it > cur } ?: LEADS.first()
-        fun nextHour(cur: Int) = HOURS.firstOrNull { it > cur } ?: HOURS.first()
+        val LEAD_STEPS = listOf(0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360)
+
+        /** Pas suivant (dir = +1) ou précédent (−1) ; une valeur hors liste rejoint le pas le plus proche. */
+        fun stepLead(cur: Int, dir: Int): Int =
+            if (dir > 0) LEAD_STEPS.firstOrNull { it > cur } ?: LEAD_STEPS.last()
+            else LEAD_STEPS.lastOrNull { it < cur } ?: LEAD_STEPS.first()
     }
 }

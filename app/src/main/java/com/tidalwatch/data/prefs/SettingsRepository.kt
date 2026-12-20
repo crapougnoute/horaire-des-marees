@@ -36,6 +36,19 @@ data class UserSettings(
     val alertDaily: Boolean = false,
     val dailyHour: Int = 7,
     val quietNight: Boolean = false,
+    /** Thème de couleurs (nom de AppTheme). */
+    val theme: String = "OCEAN",
+    /** Cadran d'accueil : infos au centre et pastilles du bas (noms de DialInfo, dans l'ordre) ; null = choix par défaut. */
+    val dialCenter: List<String>? = null,
+    val dialTiles: List<String>? = null,
+    /** Horloge des marées autour du cadran. */
+    val dialRing: Boolean = true,
+    /** Menu d'accueil de la montre : entrées visibles, dans l'ordre (noms de WatchMenuItem) ; null = par défaut. */
+    val watchMenu: List<String>? = null,
+    /** Lieu de la météo : PORT (port choisi), GPS (ma position) ou CITY (ville choisie). */
+    val weatherMode: String = "PORT",
+    /** Ville choisie pour la météo : « nom|latitude|longitude ». */
+    val weatherCity: String? = null,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -57,7 +70,16 @@ class SettingsRepository(private val context: Context) {
         val DAILY = booleanPreferencesKey("alert_daily")
         val DAILY_HOUR = intPreferencesKey("daily_hour")
         val QUIET = booleanPreferencesKey("quiet_night")
+        val THEME = stringPreferencesKey("theme")
+        val DIAL_CENTER = stringPreferencesKey("dial_center")
+        val DIAL_TILES = stringPreferencesKey("dial_tiles")
+        val DIAL_RING = booleanPreferencesKey("dial_ring")
+        val WATCH_MENU = stringPreferencesKey("watch_menu")
+        val WEATHER_MODE = stringPreferencesKey("weather_mode")
+        val WEATHER_CITY = stringPreferencesKey("weather_city")
     }
+
+    private fun csv(v: String?): List<String>? = v?.split(',')?.filter { it.isNotBlank() }
 
     val settings: Flow<UserSettings> = context.dataStore.data.map { p ->
         val d = UserSettings()
@@ -78,6 +100,13 @@ class SettingsRepository(private val context: Context) {
             alertDaily = p[K.DAILY] ?: d.alertDaily,
             dailyHour = p[K.DAILY_HOUR] ?: d.dailyHour,
             quietNight = p[K.QUIET] ?: d.quietNight,
+            theme = p[K.THEME] ?: d.theme,
+            dialCenter = csv(p[K.DIAL_CENTER]),
+            dialTiles = csv(p[K.DIAL_TILES]),
+            dialRing = p[K.DIAL_RING] ?: d.dialRing,
+            watchMenu = csv(p[K.WATCH_MENU]),
+            weatherMode = p[K.WEATHER_MODE] ?: d.weatherMode,
+            weatherCity = p[K.WEATHER_CITY],
         )
     }
 
@@ -109,4 +138,17 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAlertDaily(v: Boolean) = context.dataStore.edit { it[K.DAILY] = v }
     suspend fun setDailyHour(v: Int) = context.dataStore.edit { it[K.DAILY_HOUR] = v.mod(24) }
     suspend fun setQuietNight(v: Boolean) = context.dataStore.edit { it[K.QUIET] = v }
+    suspend fun setTheme(v: String) = context.dataStore.edit { it[K.THEME] = v }
+    suspend fun setDial(center: List<String>, tiles: List<String>, ring: Boolean) = context.dataStore.edit {
+        it[K.DIAL_CENTER] = center.joinToString(",")
+        it[K.DIAL_TILES] = tiles.joinToString(",")
+        it[K.DIAL_RING] = ring
+    }
+    suspend fun setWatchMenu(ids: List<String>) = context.dataStore.edit { it[K.WATCH_MENU] = ids.joinToString(",") }
+
+    /** Lieu de la météo ; [city] = « nom|latitude|longitude » pour le mode CITY. */
+    suspend fun setWeatherPlace(mode: String, city: String? = null) = context.dataStore.edit {
+        it[K.WEATHER_MODE] = mode
+        if (city != null) it[K.WEATHER_CITY] = city
+    }
 }

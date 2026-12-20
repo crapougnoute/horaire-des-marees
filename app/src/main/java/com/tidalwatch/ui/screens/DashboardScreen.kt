@@ -47,6 +47,15 @@ import com.tidalwatch.core.format.TideFormat
 import com.tidalwatch.core.model.TideType
 import com.tidalwatch.core.tide.TideCalculator
 import com.tidalwatch.core.tide.TideTrend
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tidalwatch.data.weather.WeatherRepository
+import com.tidalwatch.ui.DialInfo
+import com.tidalwatch.ui.WatchMenuItem
+import com.tidalwatch.ui.chosen
+import com.tidalwatch.ui.dialTile
+import com.tidalwatch.ui.temp
+import com.tidalwatch.ui.components.WeatherGlyph
 import com.tidalwatch.ui.components.MoonGlyph
 import com.tidalwatch.ui.components.OceanBackground
 import com.tidalwatch.ui.components.SyncDot
@@ -83,7 +92,7 @@ fun DashboardScreen(state: TideUiState?, onNavigate: (String) -> Unit, onRetry: 
                 if (state == null) {
                     Loading()
                 } else {
-                    state.snapshot?.let { TideClock(it.previous.type, it.cycleProgress.toFloat(), pmLabel = stringResource(R.string.pm_short), bmLabel = stringResource(R.string.bm_short)) }
+                    if (state.settings.dialRing) state.snapshot?.let { TideClock(it.previous.type, it.cycleProgress.toFloat(), pmLabel = stringResource(R.string.pm_short), bmLabel = stringResource(R.string.bm_short)) }
                     // Transition douce lors d'un changement de port.
                     AnimatedContent(
                         targetState = state,
@@ -114,9 +123,6 @@ private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -
     val zone = state.port.timeZone
     val snap = state.snapshot
     val small = LocalConfiguration.current.screenWidthDp < 205
-    val dayCoef = remember(state.today, state.load.data) {
-        state.load.data?.let { TideCalculator.dayCoefficient(state.today, zone, it.events) }
-    }
 
     Column(
         Modifier.fillMaxSize().padding(top = if (small) 30.dp else 36.dp, bottom = if (small) 26.dp else 32.dp, start = 26.dp, end = 26.dp),
@@ -156,45 +162,65 @@ private fun Hero(state: TideUiState, onNavigate: (String) -> Unit, onRetry: () -
         } else {
             val rising = snap.trend == TideTrend.RISING
             val next = snap.next
+            val weather by WeatherRepository.state.collectAsStateWithLifecycle()
+            val report = weather.report
+            val center = chosen(state.settings.dialCenter, DialInfo.CENTER, DialInfo.DEFAULT_CENTER)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.clickable { onNavigate(Routes.CHART) }.semantics(mergeDescendants = true) { heading() },
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TrendArrow(rising)
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        stringResource(if (rising) R.string.tide_rising else R.string.tide_falling).uppercase(),
-                        // Écran étroit : interlettrage resserré et une seule ligne (jamais de retour à la ligne ni de débord).
-                        style = if (small) TidalType.label.copy(fontSize = 10.sp, letterSpacing = 0.2.sp) else TidalType.label, color = c.accent,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+                center.forEach { info ->
+                    when (info) {
+                        DialInfo.TREND -> Row(verticalAlignment = Alignment.CenterVertically) {
+                            TrendArrow(rising)
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                stringResource(if (rising) R.string.tide_rising else R.string.tide_falling).uppercase(),
+                                // Écran étroit : interlettrage resserré et une seule ligne (jamais de retour à la ligne ni de débord).
+                                style = if (small) TidalType.label.copy(fontSize = 10.sp, letterSpacing = 0.2.sp) else TidalType.label, color = c.accent,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        DialInfo.HEIGHT -> Text(fmt.height(snap.heightM), style = if (small) TidalType.hero.copy(fontSize = 34.sp) else TidalType.hero, color = c.text)
+                        DialInfo.NEXT_TIDE -> Text(
+                            stringResource(if (next.type == TideType.HIGH) R.string.next_high else R.string.next_low) + " " + fmt.time(next.time, zone),
+                            style = TidalType.value, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        DialInfo.COUNTDOWN -> Text(stringResource(R.string.in_duration, fmt.countdown(snap.timeToNext())), style = TidalType.caption, color = c.accentBright, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        DialInfo.WEATHER_LINE -> if (report != null) Row(
+                            Modifier.clickable { onNavigate(Routes.WEATHER) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            WeatherGlyph(report.current.kind, Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("${temp(report.current.temperatureC)} · ${report.current.kind.label}", style = TidalType.caption, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        else -> Unit
+                    }
                 }
-                Text(fmt.height(snap.heightM), style = if (small) TidalType.hero.copy(fontSize = 34.sp) else TidalType.hero, color = c.text)
-                Text(
-                    stringResource(if (next.type == TideType.HIGH) R.string.next_high else R.string.next_low) + " " + fmt.time(next.time, zone),
-                    style = TidalType.value, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Text(stringResource(R.string.in_duration, fmt.countdown(snap.timeToNext())), style = TidalType.caption, color = c.accentBright, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            // En bas : coefficient, lune, extremum opposé.
+            // En bas : pastilles choisies (3 au plus sur la montre).
+            val tiles = chosen(state.settings.dialTiles, DialInfo.TILES, DialInfo.DEFAULT_TILES)
+                .mapNotNull { dialTile(it, state, report, fmt) }.take(3)
+                // L'écran rond est étroit en bas : on garde les pastilles qui tiennent sur une ligne (~22 caractères).
+                .let { all -> var used = 0; all.filterIndexed { i, t -> used += t.value.length + 4; i == 0 || used <= 22 } }
             Row(
                 Modifier.clickable { onNavigate(Routes.MOON) }.padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val coef = if (state.settings.showCoefficients) dayCoef else null
-                if (coef != null) {
-                    Text(stringResource(R.string.coef_value, coef), style = TidalType.caption, color = c.text)
-                    Spacer(Modifier.width(7.dp))
-                }
-                MoonGlyph(state.moon.elongationDeg, Modifier.size(15.dp), glow = false)
-                val other = if (next.type == TideType.HIGH) snap.nextLow else snap.nextHigh
-                if (other != null) {
-                    Spacer(Modifier.width(7.dp))
-                    Text(
-                        stringResource(if (other.type == TideType.HIGH) R.string.pm_short else R.string.bm_short) + " " + fmt.time(other.time, zone),
-                        style = TidalType.caption, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+                tiles.forEachIndexed { i, t ->
+                    if (i > 0) Spacer(Modifier.width(7.dp))
+                    when (t.info) {
+                        DialInfo.MOON -> MoonGlyph(state.moon.elongationDeg, Modifier.size(15.dp), glow = false)
+                        DialInfo.WEATHER -> report?.let {
+                            WeatherGlyph(it.current.kind, Modifier.size(16.dp))
+                            Spacer(Modifier.width(2.dp))
+                            Text(t.value, style = TidalType.caption, color = c.text, maxLines = 1)
+                        }
+                        DialInfo.COEF -> Text("Coef ${t.value}", style = TidalType.caption, color = if (t.alert) c.alert else c.text, maxLines = 1)
+                        DialInfo.OTHER_TIDE, DialInfo.SUN -> Text("${t.label} ${t.value}", style = TidalType.caption, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        else -> Text(t.value, style = TidalType.caption, color = if (t.alert) c.alert else c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }
@@ -217,7 +243,8 @@ private fun Below(state: TideUiState, onNavigate: (String) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        state.load.data?.let { data ->
+        val showCurve = WatchMenuItem.CURVE in chosen(state.settings.watchMenu, WatchMenuItem.entries, WatchMenuItem.DEFAULT)
+        if (showCurve) state.load.data?.let { data ->
             val zone = state.port.timeZone
             val start = state.today.atStartOfDay(zone).toInstant()
             val end = state.today.plusDays(1).atStartOfDay(zone).toInstant()
@@ -234,21 +261,21 @@ private fun Below(state: TideUiState, onNavigate: (String) -> Unit) {
                 )
             }
         }
-        MenuButton(R.string.menu_chart, R.drawable.ic_chart) { onNavigate(Routes.CHART) }
-        MenuButton(R.string.menu_upcoming, R.drawable.ic_list) { onNavigate(Routes.UPCOMING) }
-        MenuButton(R.string.menu_moon, R.drawable.ic_moon) { onNavigate(Routes.MOON) }
-        MenuButton(R.string.menu_photo, R.drawable.ic_camera) { onNavigate(Routes.PHOTO) }
-        MenuButton(R.string.menu_ports, R.drawable.ic_pin) { onNavigate(Routes.PORTS) }
-        MenuButton(R.string.menu_settings, R.drawable.ic_settings) { onNavigate(Routes.SETTINGS) }
+        // Menu d'accueil personnalisable (Personnaliser) ; les Paramètres restent toujours en dernier.
+        chosen(state.settings.watchMenu, WatchMenuItem.entries, WatchMenuItem.DEFAULT).forEach { item ->
+            if (item == WatchMenuItem.CURVE) return@forEach
+            MenuButton(item.label, item.icon) { item.route?.let(onNavigate) }
+        }
+        MenuButton(stringResource(R.string.menu_settings), R.drawable.ic_settings) { onNavigate(Routes.SETTINGS) }
     }
 }
 
 @Composable
-private fun MenuButton(label: Int, icon: Int, onClick: () -> Unit) {
+private fun MenuButton(label: String, icon: Int, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.filledTonalButtonColors(),
         icon = { Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp)) },
-    ) { Text(stringResource(label), maxLines = 1) }
+    ) { Text(label, maxLines = 1) }
 }

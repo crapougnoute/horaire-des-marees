@@ -22,6 +22,16 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.tidalwatch.core.catalog.PortCatalog
+import com.tidalwatch.data.weather.WeatherRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.compose.material3.AppScaffold
@@ -31,6 +41,7 @@ import com.tidalwatch.ui.navigation.TidalNavHost
 import com.tidalwatch.ui.phone.PhoneHome
 import com.tidalwatch.ui.phone.PhonePage
 import com.tidalwatch.ui.phone.PhoneTheme
+import com.tidalwatch.ui.theme.AppTheme
 import com.tidalwatch.ui.theme.TidalTheme
 import com.tidalwatch.ui.viewmodel.TideViewModel
 import com.tidalwatch.widget.TideWidgets
@@ -79,18 +90,39 @@ class MainActivity : ComponentActivity() {
         if (isWatch) lifecycle.addObserver(ambientObserver) else enableEdgeToEdge()
         if (savedInstanceState == null) readPage(intent)
 
+        // Météo : rafraîchie à l'ouverture, au changement de lieu, puis toutes les 15 min tant que l'appli est visible.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                appContainer.settings.settings
+                    .distinctUntilChangedBy { Triple(it.portId, it.weatherMode, it.weatherCity) }
+                    .collectLatest { s ->
+                        while (true) {
+                            try {
+                                val port = withContext(Dispatchers.Default) { PortCatalog.byId(s.portId) }
+                                if (port != null) WeatherRepository.refresh(this@MainActivity, s, port)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                // Météo facultative : on réessaiera au tour suivant.
+                            }
+                            delay(15 * 60 * 1000L)
+                        }
+                    }
+            }
+        }
+
         setContent {
             // Économiseur de batterie : lu au départ puis suivi en direct (null possible sur certains appareils).
             val powerSave = rememberPowerSave()
             val settings by appContainer.settings.settings.collectAsStateWithLifecycle(initialValue = UserSettings())
             if (isWatch) {
-                TidalTheme(dark = settings.darkTheme, ambient = ambient, reduceMotion = powerSave) {
+                TidalTheme(dark = settings.darkTheme, ambient = ambient, reduceMotion = powerSave, theme = AppTheme.of(settings.theme)) {
                     AppScaffold {
                         TidalNavHost(tideVm)
                     }
                 }
             } else {
-                PhoneTheme(dark = settings.darkTheme, reduceMotion = powerSave) {
+                PhoneTheme(dark = settings.darkTheme, reduceMotion = powerSave, theme = AppTheme.of(settings.theme)) {
                     PhoneHome(
                         tideVm.state.collectAsStateWithLifecycle().value, viewModel(), viewModel(),
                         requestedPage = requestedPage, onPageShown = { requestedPage = null },

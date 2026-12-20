@@ -136,9 +136,15 @@ import com.tidalwatch.ui.components.TideCurve
 import com.tidalwatch.ui.screens.errorText
 import com.tidalwatch.ui.screens.leadText
 import com.tidalwatch.ui.screens.phaseName
+import com.tidalwatch.ui.theme.AppTheme
+import com.tidalwatch.ui.screens.placeLabel
+import com.tidalwatch.data.weather.WeatherRepository
+import com.tidalwatch.ui.DialInfo
+import com.tidalwatch.ui.chosen
+import com.tidalwatch.ui.dialTile
+import com.tidalwatch.ui.temp
+import com.tidalwatch.ui.components.WeatherGlyph
 import com.tidalwatch.ui.theme.Brand
-import com.tidalwatch.ui.theme.DarkTidalColors
-import com.tidalwatch.ui.theme.LightTidalColors
 import com.tidalwatch.ui.theme.LocalReduceMotion
 import com.tidalwatch.ui.theme.LocalTidalColors
 import com.tidalwatch.ui.theme.TidalColors
@@ -149,7 +155,6 @@ import com.tidalwatch.appContainer
 import com.tidalwatch.update.UpdateState
 import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
-import androidx.compose.ui.BiasAlignment
 import com.tidalwatch.core.astro.SkyCalculator
 import com.tidalwatch.ui.components.LightTimeline
 import com.tidalwatch.ui.components.bandColor
@@ -168,8 +173,8 @@ private const val RELEASES_URL = "https://github.com/crapougnoute/horaire-des-ma
 
 /** Thème téléphone : Material 3 « mobile » avec la palette de l'application. */
 @Composable
-fun PhoneTheme(dark: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) {
-    val c = if (dark) DarkTidalColors else LightTidalColors
+fun PhoneTheme(dark: Boolean, reduceMotion: Boolean, theme: AppTheme = AppTheme.OCEAN, content: @Composable () -> Unit) {
+    val c = theme.colors(dark)
     val scheme = if (dark) {
         darkColorScheme(
             primary = c.accent, onPrimary = Brand.Night, secondary = c.accentBright, tertiary = c.alert,
@@ -203,6 +208,7 @@ enum class PhonePage(val title: Int, val tab: Int, val icon: Int) {
 /** Blocs de l'accueil, dans l'ordre par défaut ; l'utilisateur peut les réordonner. */
 enum class HomeBlock(val title: Int, val shownByDefault: Boolean = true) {
     TIDE_NOW(R.string.block_tide_now),
+    WEATHER(R.string.block_weather),
     CHART(R.string.menu_chart),
     UPCOMING(R.string.menu_upcoming),
     PHOTO(R.string.menu_photo),
@@ -359,6 +365,7 @@ private fun PageList(
                     onChange = { order, h -> settingsVm.setHomeLayout(order.map(HomeBlock::name), h.map(HomeBlock::name).toSet()) },
                 )
             }
+            card("dial", 1) { DialOrganizeCard(settingsVm) }
             return@LazyColumn
         }
         when (page) {
@@ -366,7 +373,7 @@ private fun PageList(
                 val hidden = HomeBlock.hidden(settings.homeHidden)
                 val visible = HomeBlock.ordered(settings.homeOrder).filter { it !in hidden }
                 if (visible.isEmpty()) card("empty", 0) { PhoneCard { Text(stringResource(R.string.home_empty), color = c.textMuted, style = PhoneType.body) } }
-                visible.forEachIndexed { i, b -> card(b.name, i) { HomeBlockContent(b, state) } }
+                visible.forEachIndexed { i, b -> card(b.name, i) { HomeBlockContent(b, state, settingsVm) } }
             }
             PhonePage.TIDES -> if (state != null) {
                 card("hero", 0) { HeroCard(state) }
@@ -387,7 +394,11 @@ private fun PageList(
                 card("night", 1) { NightSkyCard(state) }
             }
             PhonePage.SETTINGS -> {
-                card("port", 0) { PortSettingsCard(state, onPickPort, onOrganize = { onOrganize(true) }) }
+                card("port", 0) {
+                    var picking by remember { mutableStateOf(false) }
+                    PortSettingsCard(state, onPickPort, onOrganize = { onOrganize(true) }, onPickWeather = { picking = true })
+                    if (picking) WeatherPlaceDialog(state, settingsVm) { picking = false }
+                }
                 card("display", 1) { DisplaySettingsCard(settingsVm) }
                 card("alerts", 2) { AlertSettingsCard(settingsVm) }
                 card("about", 3) { AboutCard(state) }
@@ -397,9 +408,10 @@ private fun PageList(
 }
 
 @Composable
-private fun HomeBlockContent(b: HomeBlock, state: TideUiState) {
+private fun HomeBlockContent(b: HomeBlock, state: TideUiState, settingsVm: SettingsViewModel) {
     when (b) {
         HomeBlock.TIDE_NOW -> HeroCard(state)
+        HomeBlock.WEATHER -> WeatherCard(state, settingsVm)
         HomeBlock.CHART -> if (state.load.data != null) ChartCard(state)
         HomeBlock.UPCOMING -> if (state.load.data != null) UpcomingCard(state)
         HomeBlock.PHOTO -> PhotoSummaryCard(state)
@@ -626,12 +638,7 @@ private fun PhotoDayCard(state: TideUiState) {
 @Composable
 private fun LightTimelineWithHours(state: TideUiState, day: LocalDate, now: Instant?) {
     val c = LocalTidalColors.current
-    LightTimeline(state.port, day, now, Modifier.fillMaxWidth().height(22.dp), markerColor = if (c.isDark) Color.White else Brand.Night)
-    Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-        listOf("0 h", "6 h", "12 h", "18 h", "24 h").forEachIndexed { i, h ->
-            Text(h, color = c.textMuted, fontSize = 11.sp, modifier = Modifier.align(BiasAlignment(i / 2f - 1f, 0f)))
-        }
-    }
+    LightTimeline(state.port, day, now, Modifier.fillMaxWidth(), markerColor = if (c.isDark) Color.White else Brand.Night, barHeight = 26.dp)
 }
 
 @Composable
@@ -650,35 +657,52 @@ private fun HeroCard(state: TideUiState) {
         }
         val rising = snap.trend == TideTrend.RISING
         val next = snap.next
+        val weather by WeatherRepository.state.collectAsStateWithLifecycle()
+        val report = weather.report
+        val center = chosen(state.settings.dialCenter, DialInfo.CENTER, DialInfo.DEFAULT_CENTER)
         Box(Modifier.fillMaxWidth().heightIn(max = 340.dp).aspectRatio(1f).align(Alignment.CenterHorizontally), contentAlignment = Alignment.Center) {
-            TideClock(
+            if (state.settings.dialRing) TideClock(
                 snap.previous.type, snap.cycleProgress.toFloat(), Modifier.fillMaxSize(),
                 pmLabel = stringResource(R.string.pm_short), bmLabel = stringResource(R.string.bm_short),
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    stringResource(if (rising) R.string.tide_rising else R.string.tide_falling).uppercase(),
-                    color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp,
-                )
-                RollingText(fmt.height(snap.heightM), c.text, 54.sp, FontWeight.Light)
-                Text(
-                    stringResource(if (next.type == TideType.HIGH) R.string.next_high else R.string.next_low) + " " + fmt.time(next.time, zone),
-                    color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Medium,
-                )
-                RollingText(stringResource(R.string.in_duration, fmt.countdown(snap.timeToNext())), c.accentBright, 15.sp)
+                center.forEach { info ->
+                    when (info) {
+                        DialInfo.TREND -> Text(
+                            stringResource(if (rising) R.string.tide_rising else R.string.tide_falling).uppercase(),
+                            color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp,
+                        )
+                        DialInfo.HEIGHT -> RollingText(fmt.height(snap.heightM), c.text, 54.sp, FontWeight.Light)
+                        DialInfo.NEXT_TIDE -> Text(
+                            stringResource(if (next.type == TideType.HIGH) R.string.next_high else R.string.next_low) + " " + fmt.time(next.time, zone),
+                            color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Medium,
+                        )
+                        DialInfo.COUNTDOWN -> RollingText(stringResource(R.string.in_duration, fmt.countdown(snap.timeToNext())), c.accentBright, 15.sp)
+                        DialInfo.WEATHER_LINE -> if (report != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                            WeatherGlyph(report.current.kind, Modifier.size(22.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("${temp(report.current.temperatureC)} · ${report.current.kind.label}", color = c.text, fontSize = 15.sp)
+                        }
+                        else -> Unit
+                    }
+                }
             }
         }
-        val coef = if (state.settings.showCoefficients) TideCalculator.dayCoefficient(state.today, zone, state.load.data!!.events) else null
-        // Trois repères d'un coup d'œil : coefficient, lune, l'autre marée à venir.
-        Row(Modifier.fillMaxWidth().padding(top = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            if (coef != null) StatTile(stringResource(R.string.coef_short), "$coef", valueColor = if (coef >= 95) c.alert else c.text)
-            StatTile(stringResource(R.string.moon_short), fmt.percent(state.moon.illumination), leading = {
-                MoonGlyph(state.moon.elongationDeg, Modifier.size(18.dp), glow = false)
-                Spacer(Modifier.width(6.dp))
-            })
-            val other = if (next.type == TideType.HIGH) snap.nextLow else snap.nextHigh
-            if (other != null) {
-                StatTile(stringResource(if (other.type == TideType.HIGH) R.string.pm_short else R.string.bm_short), fmt.time(other.time, zone))
+        // Pastilles choisies dans « Organiser l'accueil » (coefficient, lune, marée suivante… par défaut).
+        val tiles = chosen(state.settings.dialTiles, DialInfo.TILES, DialInfo.DEFAULT_TILES).mapNotNull { dialTile(it, state, report, fmt) }
+        if (tiles.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            tiles.take(DialInfo.MAX_TILES).forEach { t ->
+                when (t.info) {
+                    DialInfo.MOON -> StatTile(stringResource(R.string.moon_short), t.value, leading = {
+                        MoonGlyph(state.moon.elongationDeg, Modifier.size(18.dp), glow = false)
+                        Spacer(Modifier.width(6.dp))
+                    })
+                    DialInfo.WEATHER -> StatTile(t.label, t.value, leading = {
+                        report?.let { WeatherGlyph(it.current.kind, Modifier.size(20.dp)) }
+                        Spacer(Modifier.width(4.dp))
+                    })
+                    else -> StatTile(t.label, t.value, valueColor = if (t.alert) c.alert else c.text)
+                }
             }
         }
     }
@@ -816,7 +840,7 @@ private fun MoonSunCard(state: TideUiState) {
 
 /** Réglages, carte 1 : port principal et organisation de l'accueil (ex-entrées du menu). */
 @Composable
-private fun PortSettingsCard(state: TideUiState?, onPickPort: () -> Unit, onOrganize: () -> Unit) {
+private fun PortSettingsCard(state: TideUiState?, onPickPort: () -> Unit, onOrganize: () -> Unit, onPickWeather: () -> Unit) {
     PhoneCard(padding = Space.l) {
         SectionTitle(stringResource(R.string.main_port), R.drawable.ic_pin)
         NavRow(
@@ -825,6 +849,7 @@ private fun PortSettingsCard(state: TideUiState?, onPickPort: () -> Unit, onOrga
             onClick = onPickPort,
         )
         NavRow(R.drawable.ic_list, stringResource(R.string.organize_home), stringResource(R.string.organize_home_desc), onClick = onOrganize)
+        NavRow(R.drawable.ic_weather, "Lieu de la météo", placeLabel(state), onClick = onPickWeather)
     }
 }
 
@@ -835,6 +860,7 @@ private fun DisplaySettingsCard(vm: SettingsViewModel) {
         SectionTitle(stringResource(R.string.display), R.drawable.ic_settings)
         SwitchLine(stringResource(R.string.dark_theme), s.darkTheme, vm::setDarkTheme)
         SwitchLine(stringResource(R.string.show_coefficients), s.showCoefficients, vm::setShowCoefficients)
+        ThemePicker(AppTheme.of(s.theme), onSelect = { vm.setTheme(it.name) })
     }
 }
 

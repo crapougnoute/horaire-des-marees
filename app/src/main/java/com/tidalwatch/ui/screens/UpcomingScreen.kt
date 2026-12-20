@@ -14,9 +14,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
@@ -38,7 +38,7 @@ import java.time.ZoneId
 fun UpcomingScreen(state: TideUiState?) {
     val c = LocalTidalColors.current
     val fmt = remember { TideFormat() }
-    val listState = rememberScalingLazyListState()
+    val listState = rememberTransformingLazyColumnState()
     val data = state?.load?.data
     val zone = state?.port?.timeZone ?: ZoneId.systemDefault()
     val now = state?.now
@@ -55,7 +55,7 @@ fun UpcomingScreen(state: TideUiState?) {
 
     OceanBackground(waterLevel = 0.1f) {
         ScreenScaffold(scrollState = listState) {
-            ScalingLazyColumn(
+            TransformingLazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(top = 28.dp, bottom = 40.dp, start = 10.dp, end = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),

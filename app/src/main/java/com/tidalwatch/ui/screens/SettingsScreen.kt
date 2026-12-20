@@ -8,6 +8,13 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.res.painterResource
+import androidx.wear.compose.material3.Icon
+import com.tidalwatch.ui.theme.AppTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,8 +32,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.FilledTonalButton
@@ -56,7 +63,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (String) -> Unit) {
     val c = LocalTidalColors.current
     val s by vm.settings.collectAsStateWithLifecycle()
-    val listState = rememberScalingLazyListState()
+    val listState = rememberTransformingLazyColumnState()
     val context = LocalContext.current
     val fmt = remember { TideFormat() }
 
@@ -78,7 +85,7 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
 
     OceanBackground(waterLevel = 0f) {
         ScreenScaffold(scrollState = listState) {
-            ScalingLazyColumn(
+            TransformingLazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(top = 28.dp, bottom = 40.dp, start = 10.dp, end = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -94,8 +101,38 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
                     ) { Text(stringResource(R.string.main_port)) }
                 }
 
+                item {
+                    Button(
+                        onClick = { onNavigate(Routes.ORGANIZE) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        icon = { Icon(painterResource(R.drawable.ic_tune), null, Modifier.size(20.dp)) },
+                        secondaryLabel = { Text("Menu d'accueil et cadran") },
+                    ) { Text("Personnaliser") }
+                }
+                item {
+                    Button(
+                        onClick = { onNavigate(Routes.WEATHER_PLACE) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        icon = { Icon(painterResource(R.drawable.ic_weather), null, Modifier.size(20.dp)) },
+                        secondaryLabel = { Text(placeLabel(tide), maxLines = 1) },
+                    ) { Text("Lieu de la météo") }
+                }
+
                 item { SectionLabel(stringResource(R.string.display)) }
                 item { Toggle(stringResource(R.string.dark_theme), s.darkTheme, vm::setDarkTheme) }
+                item { Note("Thème de couleurs") }
+                AppTheme.entries.forEach { t ->
+                    item {
+                        Button(
+                            onClick = { vm.setTheme(t.name) },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = if (AppTheme.of(s.theme) == t) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
+                            icon = { Box(Modifier.size(18.dp).background(t.swatch, CircleShape).border(1.dp, c.textMuted, CircleShape)) },
+                        ) { Text(t.label, maxLines = 1) }
+                    }
+                }
                 item { Toggle(stringResource(R.string.show_coefficients), s.showCoefficients, vm::setShowCoefficients) }
                 item { TidalCard { InfoRow(stringResource(R.string.height_unit), stringResource(R.string.meters)) } }
 
@@ -106,14 +143,14 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
                         secondary = leadText(s.alertHighLeadMin),
                     )
                 }
-                if (s.alertHigh) item { CycleButton(stringResource(R.string.alert_lead), leadText(s.alertHighLeadMin), vm::cycleHighLead) }
+                if (s.alertHigh) item { Stepper(stringResource(R.string.alert_lead), leadText(s.alertHighLeadMin), vm::stepHighLead) }
                 item {
                     Toggle(
                         stringResource(R.string.alert_low), s.alertLow, { enableAlert(vm::setAlertLow, it) },
                         secondary = leadText(s.alertLowLeadMin),
                     )
                 }
-                if (s.alertLow) item { CycleButton(stringResource(R.string.alert_lead), leadText(s.alertLowLeadMin), vm::cycleLowLead) }
+                if (s.alertLow) item { Stepper(stringResource(R.string.alert_lead), leadText(s.alertLowLeadMin), vm::stepLowLead) }
                 item {
                     Toggle(
                         stringResource(R.string.alert_coef), s.alertCoef, { enableAlert(vm::setAlertCoef, it) },
@@ -128,9 +165,9 @@ fun SettingsScreen(vm: SettingsViewModel, tide: TideUiState?, onNavigate: (Strin
                         FilledTonalButton(onClick = { vm.changeCoefThreshold(5) }, modifier = Modifier.size(48.dp)) { Text("+") }
                     }
                 }
-                if (s.alertCoef) item { CycleButton(stringResource(R.string.alert_hour), stringResource(R.string.hour_value, s.coefAlertHour), vm::cycleCoefHour) }
+                if (s.alertCoef) item { Stepper(stringResource(R.string.alert_hour), stringResource(R.string.hour_value, s.coefAlertHour), vm::stepCoefHour) }
                 item { Toggle(stringResource(R.string.alert_daily), s.alertDaily, { enableAlert(vm::setAlertDaily, it) }) }
-                if (s.alertDaily) item { CycleButton(stringResource(R.string.alert_daily_hour), stringResource(R.string.hour_value, s.dailyHour), vm::cycleDailyHour) }
+                if (s.alertDaily) item { Stepper(stringResource(R.string.alert_daily_hour), stringResource(R.string.hour_value, s.dailyHour), vm::stepDailyHour) }
                 item { Toggle(stringResource(R.string.quiet_night), s.quietNight, vm::setQuietNight, secondary = "22 h – 7 h") }
 
                 item { SectionLabel(stringResource(R.string.data_section)) }
@@ -176,14 +213,18 @@ private fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit,
     ) { Text(label) }
 }
 
+/** Réglage précis à la main : − valeur + (au lieu de faire défiler des valeurs imposées). */
 @Composable
-private fun CycleButton(label: String, value: String, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.filledTonalButtonColors(),
-        secondaryLabel = { Text(value) },
-    ) { Text(label) }
+private fun Stepper(label: String, value: String, onStep: (Int) -> Unit) {
+    val c = LocalTidalColors.current
+    TidalCard {
+        Text(label, style = TidalType.caption, color = c.textMuted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            FilledTonalButton(onClick = { onStep(-1) }, modifier = Modifier.size(40.dp)) { Text("−") }
+            Text(value, style = TidalType.value, color = c.text, textAlign = TextAlign.Center, modifier = Modifier.weight(1f), maxLines = 2)
+            FilledTonalButton(onClick = { onStep(1) }, modifier = Modifier.size(40.dp)) { Text("+") }
+        }
+    }
 }
 
 /** Mise à jour depuis GitHub, sur la montre. */

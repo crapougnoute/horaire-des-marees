@@ -1,6 +1,28 @@
 package com.tidalwatch.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import com.tidalwatch.ui.theme.Brand
+import com.tidalwatch.ui.theme.LocalTidalColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
@@ -166,11 +188,23 @@ fun moonRows(info: PhotoInfo, port: Port, fmt: TideFormat): List<PhotoRow> {
 }
 
 /**
- * Bande de 24 h colorée selon la lumière (nuit, crépuscules, heure bleue, heure dorée, jour),
- * avec un trait pour l'heure actuelle.
+ * Frise de la lumière sur 24 h : couleur de chaque moment (nuit, crépuscules, heure bleue, heure dorée, jour),
+ * graduations horaires, repère « maintenant » bien visible avec son heure, et légende des couleurs.
+ * [compact] (montre) : graduations toutes les 6 h et légende resserrée.
  */
 @Composable
-fun LightTimeline(port: Port, date: LocalDate, now: Instant?, modifier: Modifier = Modifier, markerColor: Color = Color.White) {
+fun LightTimeline(
+    port: Port,
+    date: LocalDate,
+    now: Instant?,
+    modifier: Modifier = Modifier,
+    markerColor: Color = Color.White,
+    barHeight: Dp = 22.dp,
+    compact: Boolean = false,
+    legend: Boolean = true,
+) {
+    val c = LocalTidalColors.current
+    val fmt = remember { TideFormat() }
     val start = date.atStartOfDay(port.timeZone).toInstant()
     val minutes = Duration.between(start, date.plusDays(1).atStartOfDay(port.timeZone).toInstant()).toMinutes().toInt()
     // 288 calculs : hors du thread principal. Le temps du calcul (cache froid), liste vide = rien n'est dessiné
@@ -180,18 +214,67 @@ fun LightTimeline(port: Port, date: LocalDate, now: Instant?, modifier: Modifier
         if (value.isNotEmpty()) return@produceState
         value = withContext(Dispatchers.Default) { lightBands(port, date) }
     }
-    Canvas(modifier.clip(RoundedCornerShape(8.dp))) {
-        if (bands.isEmpty()) return@Canvas
-        drawRect(bandColor(LightBand.NIGHT))
-        val w = size.width / bands.size
-        bands.forEachIndexed { i, b ->
-            if (b != LightBand.NIGHT) drawRect(bandColor(b), Offset(i * w, 0f), Size(w + 0.5f, size.height))
+    val f = now?.let { Duration.between(start, it).toMinutes().toFloat() / minutes }?.takeIf { it in 0f..1f }
+    val current = f?.let { bands.getOrNull((it * bands.size).toInt().coerceAtMost(bands.size - 1)) }
+    val labelSize = if (compact) 9.sp else 11.sp
+    Column(modifier) {
+        // Repère « maintenant » : pastille avec l'heure, au-dessus de la frise.
+        if (f != null && now != null) {
+            Box(Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
+                Text(
+                    fmt.time(now, port.timeZone),
+                    color = if (current == LightBand.DAY || current == LightBand.GOLDEN) Brand.Night else Color.White,
+                    fontSize = labelSize, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(BiasAlignment(f * 2 - 1, 0f))
+                        .background(current?.let(::bandColor) ?: c.accent, RoundedCornerShape(50))
+                        .border(1.dp, markerColor.copy(alpha = 0.8f), RoundedCornerShape(50))
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                )
+            }
         }
-        if (now != null) {
-            val f = Duration.between(start, now).toMinutes().toFloat() / minutes
-            if (f in 0f..1f) {
+        Canvas(Modifier.fillMaxWidth().height(barHeight).clip(RoundedCornerShape(6.dp))) {
+            if (bands.isEmpty()) return@Canvas
+            drawRect(bandColor(LightBand.NIGHT))
+            val w = size.width / bands.size
+            bands.forEachIndexed { i, b ->
+                if (b != LightBand.NIGHT) drawRect(bandColor(b), Offset(i * w, 0f), Size(w + 0.5f, size.height))
+            }
+            // Graduations : petits traits en bas, toutes les 3 h (6 h en compact).
+            val step = if (compact) 6 else 3
+            for (h in step until 24 step step) {
+                val x = size.width * h / 24f
+                drawLine(Color.Black.copy(alpha = 0.35f), Offset(x, size.height * 0.6f), Offset(x, size.height), 1.dp.toPx())
+            }
+            if (f != null) {
                 val x = f * size.width
-                drawLine(markerColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+                // Trait épais cerné de sombre : lisible sur le jour clair comme sur la nuit.
+                drawLine(Color.Black.copy(alpha = 0.55f), Offset(x, 0f), Offset(x, size.height), 5.dp.toPx())
+                drawLine(markerColor, Offset(x, 0f), Offset(x, size.height), 2.5.dp.toPx())
+            }
+        }
+        Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+            val hours = if (compact) listOf(0, 6, 12, 18, 24) else listOf(0, 3, 6, 9, 12, 15, 18, 21, 24)
+            hours.forEach { h ->
+                Text("$h h", color = c.textMuted, fontSize = labelSize, modifier = Modifier.align(BiasAlignment(h / 12f - 1f, 0f)))
+            }
+        }
+        if (legend) {
+            Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
+            val items = listOf(LightBand.DAY, LightBand.GOLDEN, LightBand.BLUE, LightBand.NAUTICAL, LightBand.ASTRONOMICAL, LightBand.NIGHT)
+            items.chunked(if (compact) 2 else 3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    row.forEach { b ->
+                        val on = b == current
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                            Box(Modifier.size(if (compact) 8.dp else 10.dp).background(bandColor(b), CircleShape).border(1.dp, c.textMuted.copy(alpha = 0.5f), CircleShape))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                stringResource(bandName(b)), fontSize = labelSize, maxLines = 1,
+                                color = if (on) c.text else c.textMuted, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

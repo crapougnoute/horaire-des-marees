@@ -13,8 +13,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import com.tidalwatch.R
@@ -37,7 +37,7 @@ import com.tidalwatch.ui.viewmodel.TideUiState
 fun MoonScreen(state: TideUiState?) {
     val c = LocalTidalColors.current
     val fmt = remember { TideFormat() }
-    val listState = rememberScalingLazyListState()
+    val listState = rememberTransformingLazyColumnState()
     OceanBackground(waterLevel = 0f) {
         if (state == null) {
             LoadingMessage()
@@ -46,7 +46,7 @@ fun MoonScreen(state: TideUiState?) {
         val moon = state.moon
         val zone = state.port.timeZone
         ScreenScaffold(scrollState = listState) {
-            ScalingLazyColumn(
+            TransformingLazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(top = 26.dp, bottom = 40.dp, start = 12.dp, end = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),

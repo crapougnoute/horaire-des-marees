@@ -46,13 +46,21 @@ Le fichier à télécharger : [**horaire-des-marees.apk**](https://github.com/cr
 - **Lune et soleil** : phase dessinée, lever et coucher, prochaines phases, course du soleil.
 - **Téléphone** : barre d'onglets en bas (Accueil, Marées, Photo, Lune, Réglages), **calendrier** pour voir n'importe quel jour de n'importe quelle année.
 - **Accueil personnalisable** (Réglages › Organiser l'accueil) : ajoutez, retirez et réordonnez les blocs par **glisser-déposer**.
+- **Cadran d'accueil personnalisable**, sur la montre comme sur le téléphone : infos au centre (hauteur, prochaine marée, compte à rebours,
+  météo…), pastilles du bas (coefficient, lune, vent, mer, soleil, lumière…), horloge des marées affichée ou non. Sur la montre,
+  le **menu d'accueil** se réorganise aussi (Paramètres › Personnaliser).
+- **Météo sans clé** (modèles AROME et ARPEGE de **Météo-France**, via Open-Meteo) : maintenant, heure par heure, 4 jours, vent et rafales,
+  et **état de la mer** (houle, température de l'eau). Lieu au choix : le port, votre position ou une ville. Actualisée toutes les 15 min
+  quand l'appli est ouverte ; le dernier relevé reste affiché hors ligne.
+- **7 thèmes de couleurs** (Océan, Lagon, Coucher de soleil, Aurore boréale, Corail, Tempête, Noir intégral), en sombre ou en clair.
 - **11 widgets** pour l'écran d'accueil du téléphone : marée maintenant, compte à rebours, courbe 24 h, horloge des marées, prochaines marées,
   semaine des marées, coefficients, heure bleue et dorée, nuit noire, lune, soleil. Un appui ouvre la bonne rubrique.
-- **Alertes personnalisables** : pleine mer, basse mer (délai réglable à la minute, jusqu'à 6 h avant), fort coefficient (seuil et heure au choix), résumé quotidien, silence la nuit.
+- **Alertes personnalisables** : pleine mer, basse mer (délai réglable jusqu'à 6 h avant), fort coefficient (seuil et heure au choix), résumé quotidien, silence la nuit.
+  Sur la montre, chaque délai et chaque heure se règlent à la main avec − et +.
 - Sur la montre : **7 complications** pour le cadran (hauteur, prochaine PM, prochaine BM, coefficient, lune, soleil, moment photo), mode ambiant économe.
 - **Interface fluide** : animations douces, transitions, ombres ; coupées automatiquement en mode économie d'énergie.
 - **Fonctionne hors ligne, sans clé API** : marées calculées sur l'appareil. Internet sert aux **mises à jour automatiques**
-  et à **synchroniser les levers / couchers du soleil et de la lune** (MET Norway, gratuit) ; ces heures sont gardées
+  à la **météo** et à **synchroniser les levers / couchers du soleil et de la lune** (MET Norway, gratuit) ; ces heures sont gardées
   sur le téléphone pour l'usage hors ligne, et recalculées sur l'appareil si elles n'ont jamais été téléchargées.
 
 ## Précision
