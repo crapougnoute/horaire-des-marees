@@ -10,6 +10,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 jni = { version = "0.21", default-features = false }
+unicode-normalization = "0.1"
 
 [profile.release]
 opt-level = 3

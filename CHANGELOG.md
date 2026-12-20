@@ -11,6 +11,7 @@ La section du haut décrit la prochaine version : elle est publiée automatiquem
 - Montre : le seuil de coefficient se règle avec le même sélecteur que les autres alertes ; icône ajoutée au port principal.
 - Météo : le chargement ne reste plus bloqué si l'on quitte l'écran pendant la mise à jour.
 - Téléphone : la fenêtre « Lieu de la météo » reste ouverte quand on tourne l'écran ; textes harmonisés.
+- Rust : le catalogue des 2 200 ports du monde est lu et cherché par le cœur Rust (ouverture de la recherche environ 3 fois plus rapide, chaque recherche 5 fois plus rapide, port le plus proche 6 fois plus rapide).
 - Démarrage plus rapide : planification des tâches et lecture de la météo en cache sortis du premier écran ; plus de flash dans le mauvais thème à l'ouverture.
 - Publication : une fusion ne peut plus être bloquée par un message « skip ci » des captures d'écran.
 

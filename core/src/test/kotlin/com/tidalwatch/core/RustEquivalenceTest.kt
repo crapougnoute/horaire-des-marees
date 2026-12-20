@@ -1,6 +1,7 @@
 package com.tidalwatch.core
 
 import com.tidalwatch.core.astro.MoonCalculator
+import com.tidalwatch.core.catalog.PortCatalog
 import com.tidalwatch.core.astro.SkyCalculator
 import com.tidalwatch.core.astro.SunCalculator
 import com.tidalwatch.core.harmonic.HarmonicData
@@ -93,5 +94,19 @@ class RustEquivalenceTest {
             near(mr.nextLastQuarter, mk.nextLastQuarter, 1000, "dernier quartier $date")
             assertEquals(mk.ageDays, mr.ageDays, 1e-6)
         }
+    }
+
+    @Test fun catalogMatches() {
+        for (q in listOf("bre", "san", "Saint", "espagne", "japon", "les sables", "île", "ÉTEL", "new york", "zzzz", "a")) {
+            val (r, k) = both { PortCatalog.search(q).map { it.id } }
+            assertEquals("recherche « $q »", k, r)
+        }
+        for ((lat, lon) in listOf(48.4 to -4.5, 43.3 to 5.4, 40.7 to -74.0, -33.9 to 151.2, 64.1 to -21.9, 0.0 to 0.0)) {
+            val (r, k) = both { PortCatalog.nearest(lat, lon) }
+            assertEquals("plus proche de $lat, $lon", k.first.id, r.first.id)
+            assertEquals(k.second, r.second, 1e-6)
+        }
+        val (r, k) = both { PortCatalog.byId("brest")?.name to WorldStations.entry(WorldStations.entries.keys.last())?.port }
+        assertEquals(k, r)
     }
 }

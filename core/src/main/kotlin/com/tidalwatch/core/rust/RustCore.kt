@@ -30,4 +30,17 @@ internal object RustCore {
 
     /** [début, fin] en ms, ou tableau vide. */
     @JvmStatic external fun darkSky(fromMs: Long, toMs: Long, lat: Double, lon: Double): LongArray?
+
+    /** Catalogue mondial (texte UTF-8 décompressé) : [en-tête des constantes, codes pays…], ou null. */
+    @JvmStatic external fun catalogLoad(text: ByteArray): Array<String>?
+
+    @JvmStatic external fun catalogCountries(codes: Array<String>, names: Array<String>)
+
+    /** Ids préfixés de « 1 » (le nom commence par la recherche) ou « 0 ». */
+    @JvmStatic external fun catalogSearch(query: String, limit: Int): Array<String>?
+
+    /** « id\tdistance_km » ou null. */
+    @JvmStatic external fun catalogNearest(lat: Double, lon: Double): String?
+
+    @JvmStatic external fun catalogLine(id: String): String?
 }

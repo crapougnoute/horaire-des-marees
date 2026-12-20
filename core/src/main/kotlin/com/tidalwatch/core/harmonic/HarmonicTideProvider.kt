@@ -55,16 +55,16 @@ class HarmonicTideProvider(private val clock: Clock = Clock.systemUTC()) : TideD
             "Maritimes, Shom (Licence Ouverte 2.0). Noms de lieux : GeoNames (CC BY 4.0). Calcul de l'application Horaire des Marées, non validé par le Shom."
 
         private fun station(portId: String): HarmonicStation? =
-            HarmonicData.stations[portId] ?: WorldStations.entries[portId]?.station
+            HarmonicData.stations[portId] ?: WorldStations.entry(portId)?.station
 
-        fun hasStation(portId: String): Boolean = portId in HarmonicData.stations || portId in WorldStations.entries
+        fun hasStation(portId: String): Boolean = portId in HarmonicData.stations || WorldStations.entry(portId) != null
 
         /** Zéro hydrographique (Shom) en France ; ailleurs, plus basse mer astronomique estimée par le calcul. */
         fun datum(portId: String): String =
-            if (WorldStations.entries[portId]?.chartDatum == false) "≈ plus basse mer (estimée)" else "ZH"
+            if (WorldStations.entry(portId)?.chartDatum == false) "≈ plus basse mer (estimée)" else "ZH"
 
         fun stationLabel(portId: String): String? =
-            (HarmonicData.stations[portId] ?: WorldStations.entries[portId]?.station)
+            (HarmonicData.stations[portId] ?: WorldStations.entry(portId)?.station)
                 ?.let { "${it.ramSite} (marégraphe, mesures ${it.records})" }
     }
 }
