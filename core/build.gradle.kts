@@ -17,3 +17,9 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+// Le cœur Rust compilé pour la machine (cargo build --release dans rust/) est utilisé par les tests s'il existe :
+// RustEquivalenceTest vérifie alors que Rust et Kotlin donnent les mêmes résultats.
+tasks.test {
+    systemProperty("java.library.path", rootProject.file("rust/target/release").absolutePath)
+}

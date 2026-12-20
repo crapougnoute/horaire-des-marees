@@ -1,5 +1,6 @@
 package com.tidalwatch.core.astro
 
+import com.tidalwatch.core.rust.RustCore
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -32,6 +33,9 @@ object SunCalculator {
     }
 
     private fun event(start: Instant, lat: Double, lon: Double, rising: Boolean): Instant? {
+        if (RustCore.enabled) {
+            return RustCore.sunEvent(start.toEpochMilli(), lat, lon, rising).takeIf { it != RustCore.NONE }?.let(Instant::ofEpochMilli)
+        }
         // Base du jour UTC fixée une fois : la recalculer depuis t dérive d'un jour dès que minutes sort de [0, 1440).
         val dayStart = start.atOffset(ZoneOffset.UTC).toLocalDate().atStartOfDay().toInstant(ZoneOffset.UTC)
         var t = start

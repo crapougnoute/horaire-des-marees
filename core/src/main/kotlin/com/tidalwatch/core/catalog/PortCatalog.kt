@@ -50,13 +50,16 @@ object PortCatalog {
 
     private val byId by lazy { all.associateBy { it.id } }
 
+    // Ports principaux sans charger les 2 200 marégraphes du monde : le premier écran s'affiche sans attendre.
+    private val mainById = ports.associateBy { it.id }
+
     const val DEFAULT_PORT_ID = "brest"
     /** Le coefficient de marée français est défini à partir de la marée à Brest. */
     const val COEFFICIENT_REFERENCE_ID = "brest"
 
-    fun byId(id: String?): Port? = id?.let { byId[it] }
+    fun byId(id: String?): Port? = id?.let { mainById[it] ?: byId[it] }
 
-    fun require(id: String): Port = byId[id] ?: error("Port inconnu : $id")
+    fun require(id: String): Port = byId(id) ?: error("Port inconnu : $id")
 
     private val searchText by lazy {
         all.associate { p -> p.id to (listOf(p.name, p.zone, p.referenceStation) + p.aliases).map(::normalize) }

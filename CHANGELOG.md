@@ -4,6 +4,19 @@ Chaque version publiée devient une [release GitHub](https://github.com/crapougn
 La section du haut décrit la prochaine version : elle est publiée automatiquement à la fusion dans `main`
 (numéro de version = numéro de build, « 1.N »). Une nouvelle section = une nouvelle release.
 
+## Cœur de calcul en Rust, lancement plus rapide (20 décembre 2026)
+
+**Moteur Rust** (même principe que Discord « Phoenix » : cœur en Rust, interface native)
+- Le calcul des marées, du soleil, de la lune, des heures photo et de la nuit noire est maintenant fait en Rust.
+- Résultats identiques à la version précédente (vérifié automatiquement sur 312 stations et une année entière).
+- Calcul des marées environ 3 fois plus rapide, heures photo et nuit noire environ 8 fois plus rapides au premier calcul.
+
+**Lancement**
+- Le premier écran ne charge plus les 2 200 stations du monde avant de s'afficher.
+- Le code de l'appli est compilé à l'installation au lieu de l'être au premier lancement.
+
+Interface, widgets, montre et réglages : inchangés.
+
 ## Stabilité et fluidité sur la montre : fin des plantages, affichage revu (18 décembre 2026)
 
 **Plantages corrigés**

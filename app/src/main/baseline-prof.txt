@@ -1,0 +1,5 @@
+# Profil de démarrage : tout le code de l'application est compilé à l'installation (ProfileInstaller),
+# au lieu d'être interprété puis compilé à la volée au premier lancement. Les bibliothèques Compose
+# fournissent déjà leur propre profil.
+HSPLcom/tidalwatch/**->**(**)**
+Lcom/tidalwatch/**;

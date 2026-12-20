@@ -46,6 +46,10 @@ cd horaire-des-marees
 ./gradlew :app:assembleRelease      # APK optimisé (R8), signé avec la clé debug par défaut
 ```
 
+**Cœur Rust** (facultatif en local) : avec [Rust](https://rustup.rs) et le NDK Android, `cargo install cargo-ndk`, puis dans `rust/` :
+`cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -P 30 -o target/jniLibs build --release`. Sans cette étape, l'APK utilise
+le calcul Kotlin équivalent (mêmes résultats, plus lent). La CI compile toujours le cœur Rust et vérifie sa présence dans l'APK.
+
 Dans Android Studio : *File → Open* sur le dossier, attendre la synchro Gradle, choisir la configuration `app` et un émulateur **Wear OS (rond)** ou un téléphone, puis *Run*.
 
 **Signature release** (pour diffuser) : créez `keystore.properties` à la racine (non versionné) :
@@ -61,7 +65,12 @@ keyPassword=...
 ## Architecture
 
 ```
+rust/   Cœur de calcul en Rust (libmarees.so, appelé par JNI) : prédiction harmonique, soleil, lune, ciel nocturne
+  src/predictor.rs  marées (Schureman, corrections nodales), balayage par rotation de phase
+  src/astro.rs      soleil, lune, heures photo, nuit noire (Meeus, NOAA)
+  src/lib.rs        fonctions JNI ; tests/brest.rs : validation contre l'annuaire de Brest
 core/   Kotlin pur (JVM), sans Android : testé sur la CI et en local
+  rust/         RustCore (pont JNI ; calcul Kotlin équivalent si la bibliothèque est absente)
   model/        Port, TideEvent, TideHeight, TideDataSet, DataSource
   catalog/      PortCatalog (ports, alias, recherche sans accents, port le plus proche)
   provider/     TideDataProvider + exceptions typées
@@ -103,7 +112,11 @@ Flux : `Écran ← ViewModel (StateFlow) ← AppContainer.loadTides() ← TideRe
 ```bash
 ./gradlew -PcoreOnly :core:test   # sans SDK Android
 ./gradlew test                    # tout
+(cd rust && cargo test --release)  # cœur Rust
 ```
+Si `rust/target/release/libmarees.so` existe (`cargo build --release` dans `rust/`), les tests de `:core` passent par Rust,
+et `RustEquivalenceTest` vérifie que Rust et Kotlin donnent les mêmes résultats (marées de 312 stations sur 30 jours,
+soleil, lune, heures photo et nuit noire sur une année, de Brest à Tromsø et Sydney).
 Couverts : validation contre l'annuaire officiel de Brest (heures, hauteurs, coefficients), interpolation et règle du cosinus, tendance, prochaines PM/BM, absence d'extrapolation, jours civils été/hiver et jour du passage à l'heure d'été (23 h), coefficients, phases lunaires et lever/coucher du soleil comparés à des éphémérides, recherche de ports (accents, alias), Nantes sans données inventées, cache (réutilisation, recalcul quand il expire), planification des alertes. Les tests de l'app génèrent aussi les captures d'écran (`app/screenshots/`, copiées dans `docs/screenshots/` pour le README).
 
 ## Limites connues

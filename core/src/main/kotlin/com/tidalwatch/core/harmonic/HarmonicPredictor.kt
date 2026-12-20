@@ -1,6 +1,7 @@
 package com.tidalwatch.core.harmonic
 
 import com.tidalwatch.core.model.TideEvent
+import com.tidalwatch.core.rust.RustCore
 import com.tidalwatch.core.model.TideHeight
 import com.tidalwatch.core.model.TideType
 import java.time.Duration
@@ -29,9 +30,19 @@ internal data class HarmonicStation(
  * - Z0 : niveau moyen au-dessus du zéro hydrographique (RAM du Shom).
  * Calcul entièrement local : aucun réseau, aucune clé.
  */
-internal class HarmonicPredictor(private val station: HarmonicStation, constituentFilter: (String) -> Boolean = { true }) {
+internal class HarmonicPredictor(
+    private val station: HarmonicStation,
+    /** false : force le calcul Kotlin (comparaison Rust/Kotlin dans les tests). */
+    private val useNative: Boolean = RustCore.enabled,
+    constituentFilter: (String) -> Boolean = { true },
+) {
 
     private val terms = station.constituents.filter { it.name in ARGUMENTS && constituentFilter(it.name) }
+
+    // Constantes passées au cœur Rust (RustCore) ; calcul Kotlin si la bibliothèque n'est pas chargée.
+    private val names = terms.map { it.name }.toTypedArray()
+    private val amps = DoubleArray(terms.size) { terms[it].amplitudeM }
+    private val phases = DoubleArray(terms.size) { terms[it].phaseDeg }
 
     /** Corrections nodales et arguments V0 d'un jour UTC : objet immuable, publié d'un bloc. */
     private class DayCache(
@@ -84,6 +95,11 @@ internal class HarmonicPredictor(private val station: HarmonicStation, constitue
 
     /** Hauteurs régulières sur [from, from+span]. */
     fun series(from: Instant, span: Duration, step: Duration): List<TideHeight> {
+        if (useNative) {
+            RustCore.series(names, amps, phases, station.meanLevelM, from.epochSecond, span.seconds, step.seconds)?.let { h ->
+                return h.indices.map { TideHeight(from.plusSeconds(it * step.seconds), h[it]) }
+            }
+        }
         val out = ArrayList<TideHeight>()
         var t = from
         val end = from.plus(span)
@@ -100,6 +116,13 @@ internal class HarmonicPredictor(private val station: HarmonicStation, constitue
      * on ne garde que des extrema alternés, en retenant le plus marqué.
      */
     fun extrema(from: Instant, span: Duration): List<TideEvent> {
+        if (useNative) {
+            RustCore.extrema(names, amps, phases, station.meanLevelM, from.epochSecond, span.seconds)?.let { f ->
+                return (0 until f.size / 3).map { i ->
+                    TideEvent(Instant.ofEpochSecond(f[3 * i].toLong()), f[3 * i + 1], if (f[3 * i + 2] == 1.0) TideType.HIGH else TideType.LOW)
+                }
+            }
+        }
         val step = 360L
         val raw = ArrayList<TideEvent>()
         val n = span.seconds / step

@@ -64,6 +64,7 @@ Vérifiées contre l'annuaire officiel de Brest : **6 minutes et 7 cm d'écart a
 
 ## Pour les développeurs
 
+Les calculs (marées, soleil, lune) tournent dans un cœur en **Rust** ; l'interface reste native Android (Jetpack Compose).
 Compilation, architecture, sources de données et tests : voir la [documentation technique](DEVELOPPEMENT.md).
 
 **Crédits** : constantes harmoniques TICON-3 © Hart-Davis, Dettmering & Seitz, CC BY 4.0 ; niveaux moyens © SHOM, Licence Ouverte 2.0 ;

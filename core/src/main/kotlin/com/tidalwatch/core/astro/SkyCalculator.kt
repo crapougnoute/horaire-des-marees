@@ -1,5 +1,6 @@
 package com.tidalwatch.core.astro
 
+import com.tidalwatch.core.rust.RustCore
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -124,6 +125,7 @@ object SkyCalculator {
     fun photoDay(date: LocalDate, zone: ZoneId, lat: Double, lon: Double): PhotoDay {
         val start = date.atStartOfDay(zone).toInstant()
         val end = date.plusDays(1).atStartOfDay(zone).toInstant()
+        if (RustCore.enabled) RustCore.photoDay(start.toEpochMilli(), end.toEpochMilli(), lat, lon)?.let { return photoDayOf(date, it) }
         val sunAlt = { t: Instant -> sun(t, lat, lon).altitudeDeg }
         val events = PhotoEvent.entries.mapNotNull { e ->
             crossings(start, end, e.altitudeDeg, sunAlt).firstOrNull { it.second == e.rising }?.let { e to it.first }
@@ -161,11 +163,34 @@ object SkyCalculator {
         )
     }
 
+    /** Journée photo à partir des 20 valeurs calculées par le cœur Rust (NaN = absent). */
+    private fun photoDayOf(date: LocalDate, v: DoubleArray): PhotoDay {
+        fun at(i: Int) = v[i].takeUnless { it.isNaN() }?.let { Instant.ofEpochMilli(it.toLong()) }
+        fun num(i: Int) = v[i].takeUnless { it.isNaN() }
+        return PhotoDay(
+            date = date,
+            events = PhotoEvent.entries.mapIndexedNotNull { i, e -> at(i)?.let { e to it } }.sortedBy { it.second },
+            solarNoon = at(12)!!,
+            noonAltitudeDeg = v[13],
+            sunriseAzimuthDeg = num(14),
+            sunsetAzimuthDeg = num(15),
+            moonrise = at(16),
+            moonset = at(17),
+            moonriseAzimuthDeg = num(18),
+            moonsetAzimuthDeg = num(19),
+        )
+    }
+
     /**
      * Plus longue période de [from, to) où le ciel est vraiment noir pour l'astrophoto :
      * soleil sous −18° et lune sous l'horizon. null s'il n'y en a pas.
      */
     fun darkSky(from: Instant, to: Instant, lat: Double, lon: Double): TimeWindow? {
+        if (RustCore.enabled) {
+            RustCore.darkSky(from.toEpochMilli(), to.toEpochMilli(), lat, lon)?.let { w ->
+                return if (w.size == 2) TimeWindow(Instant.ofEpochMilli(w[0]), Instant.ofEpochMilli(w[1])) else null
+            }
+        }
         val step = Duration.ofMinutes(5)
         var best: TimeWindow? = null
         var open: Instant? = null

@@ -24,6 +24,18 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Cœur de calcul en Rust (marées, soleil, lune) : tests Rust, bibliothèque pour la machine
+      # (comparaison Rust/Kotlin dans les tests de :core), puis bibliothèques Android via le NDK.
+      - name: Cœur Rust
+        working-directory: rust
+        # cargo-ndk trouve le NDK du runner via ANDROID_NDK_ROOT.
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          cargo install cargo-ndk --locked
+          cargo test --release
+          cargo build --release
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -P 30 -o target/jniLibs build --release
+
       # Aucune clé API nulle part : les marées sont calculées sur la montre.
       # Les tests de l'app génèrent aussi les captures d'écran (app/screenshots/).
       - name: Tests unitaires et captures d'écran
@@ -43,7 +55,12 @@ jobs:
           printf 'storeFile=release.jks\nstorePassword=horaire-des-marees\nkeyAlias=release\nkeyPassword=horaire-des-marees\n' > keystore.properties
 
       - name: Compilation des APK
-        run: ./gradlew --no-configuration-cache :app:assembleDebug :app:assembleRelease
+        run: |
+          ./gradlew --no-configuration-cache :app:assembleDebug :app:assembleRelease
+          # Le calcul Kotlin prendrait le relais sans bruit : on vérifie que le cœur Rust est bien dans l'APK.
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l app/build/outputs/apk/release/*.apk | grep -q "lib/$abi/libmarees.so" || { echo "::error::libmarees.so absent ($abi)"; exit 1; }
+          done
 
       # Version d'essai « refonte moderne » : identifiant com.tidalwatch.beta.moderne, installable à côté de
       # l'application normale. Simple artefact du build : aucune release, la mise à jour automatique n'est pas touchée.
